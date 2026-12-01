@@ -37,7 +37,7 @@ export async function getDailyTraffic(days = 14): Promise<DailyTrafficPoint[]> {
   since.setUTCDate(since.getUTCDate() - (days - 1));
 
   const rows = await db.$queryRaw<{ day: Date; up: bigint; down: bigint }[]>(Prisma.sql`
-    SELECT date_trunc('day', "timestamp" AT TIME ZONE 'UTC')::date AS day,
+    SELECT date_trunc('day', "timestamp")::date AS day,
            COALESCE(SUM("up"), 0)::bigint AS up,
            COALESCE(SUM("down"), 0)::bigint AS down
     FROM "TrafficHistory"
