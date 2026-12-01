@@ -164,6 +164,10 @@ let tickTimer: NodeJS.Timeout | null = null;
 let activeTickPromise: Promise<void> | null = null;
 let activeDbSyncPromise: Promise<unknown> | null = null;
 
+const AGGREGATE_INTERVAL_MS = 60_000;
+let lastAggregateAt = 0;
+let lastCompressionDay: string | null = null;
+
 /**
  * One-time normalization of legacy docker-compose Xray socket address on boot.
  */
@@ -366,6 +370,32 @@ export async function tick() {
   await activeTickPromise;
 }
 
+type CachedWindows = {
+  h1: { up: bigint; down: bigint };
+  d1: { up: bigint; down: bigint };
+  mo1: { up: bigint; down: bigint };
+  total: { up: bigint; down: bigint };
+};
+
+/**
+ * Applies a just-flushed delta to the cached windows so the dashboard stays monotonic
+ * between sweeps. The next calculateAggregations() overwrites the entry entirely, so
+ * this cannot double count.
+ */
+function addToCachedWindows(
+  cache: Record<string, CachedWindows>,
+  id: string,
+  up: bigint,
+  down: bigint
+): void {
+  const agg = cache[id];
+  if (!agg) return;
+  for (const window of [agg.h1, agg.d1, agg.mo1]) {
+    window.up += up;
+    window.down += down;
+  }
+}
+
 export async function syncToDbAndAggregate() {
   const subNodeKeys = Object.keys(uncommittedTraffic);
   for (const key of subNodeKeys) {
@@ -385,6 +415,10 @@ export async function syncToDbAndAggregate() {
         data: { subscriptionId: writeData.subId, nodeId: writeData.nodeId, up: writeData.up, down: writeData.down },
       }),
     ]);
+
+    // The windows are recomputed once a minute; bump them now so a flush does not
+    // make the dashboard numbers dip until the next sweep.
+    addToCachedWindows(cachedAggregates, writeData.subId, writeData.up, writeData.down);
   }
 
   const uuids = Object.keys(uncommittedUuidTraffic);
@@ -417,12 +451,25 @@ export async function syncToDbAndAggregate() {
         },
       }),
     ]);
+
+    addToCachedWindows(cachedUuidAggregates, uuid, writeData.up, writeData.down);
   }
 
-  await calculateAggregations();
+  // Aggregates only feed the dashboard and the hourly/daily/monthly windows; they are
+  // not part of the accounting flush. Running them on every 5s tick is what used to
+  // keep the worker permanently inside this function.
+  const nowMs = Date.now();
+  if (nowMs - lastAggregateAt >= AGGREGATE_INTERVAL_MS) {
+    lastAggregateAt = nowMs;
+    await calculateAggregations();
+  }
 
+  // The old condition matched every tick inside 00:00-00:59, i.e. up to twelve times
+  // per night. Compression is idempotent, so one run per calendar day is enough.
   const now = new Date();
-  if (now.getHours() === 0 && now.getMinutes() === 0) {
+  const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  if (now.getHours() === 0 && lastCompressionDay !== dayKey) {
+    lastCompressionDay = dayKey;
     compressHistory().catch(console.error);
   }
 }
@@ -486,17 +533,24 @@ export async function calculateAggregations() {
   }
 }
 
+const COMPRESSION_BATCH = 5000;
+
 export async function compressHistory() {
   console.log('[Worker] Compressing old traffic history...');
   const now = new Date();
   const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14);
 
-  const oldRecords = await db.trafficHistory.findMany({
-    where: { timestamp: { lt: cutoff }, isCompressed: false },
-    orderBy: { timestamp: 'asc' },
-  });
+  // Bounded batches: a first run after a long pause can face a large backlog, and
+  // reading it in one shot stalls the tick and the event loop with it.
+  for (;;) {
+    const oldRecords = await db.trafficHistory.findMany({
+      where: { timestamp: { lt: cutoff }, isCompressed: false },
+      orderBy: { timestamp: 'asc' },
+      take: COMPRESSION_BATCH,
+    });
 
-  if (oldRecords.length > 0) {
+    if (oldRecords.length === 0) break;
+
     const grouped: Record<string, { up: bigint; down: bigint; ids: string[]; nodeId: string }> = {};
     for (const record of oldRecords) {
       const day = record.timestamp.toISOString().split('T')[0];
@@ -523,14 +577,19 @@ export async function compressHistory() {
         db.trafficHistory.deleteMany({ where: { id: { in: data.ids } } }),
       ]);
     }
+
+    if (oldRecords.length < COMPRESSION_BATCH) break;
   }
 
-  const oldUuidRecords = await db.uuidTrafficHistory.findMany({
-    where: { timestamp: { lt: cutoff }, isCompressed: false },
-    orderBy: { timestamp: 'asc' },
-  });
+  for (;;) {
+    const oldUuidRecords = await db.uuidTrafficHistory.findMany({
+      where: { timestamp: { lt: cutoff }, isCompressed: false },
+      orderBy: { timestamp: 'asc' },
+      take: COMPRESSION_BATCH,
+    });
 
-  if (oldUuidRecords.length > 0) {
+    if (oldUuidRecords.length === 0) break;
+
     const groupedUuid: Record<string, { up: bigint; down: bigint; ids: string[]; subId: string; nodeId: string }> = {};
     for (const record of oldUuidRecords) {
       const day = record.timestamp.toISOString().split('T')[0];
@@ -560,6 +619,8 @@ export async function compressHistory() {
         db.uuidTrafficHistory.deleteMany({ where: { id: { in: data.ids } } }),
       ]);
     }
+
+    if (oldUuidRecords.length < COMPRESSION_BATCH) break;
   }
 }
 
