@@ -9,6 +9,7 @@ import {
 } from '@/lib/xray';
 import { closeHttpServerGracefully } from '@/lib/httpShutdown';
 import { cleanupExpiredUuids } from '@/lib/uuidCleanup';
+import { mergeWindows, trafficAggregator, windowStarts } from '@/lib/trafficAggregates';
 
 // Make BigInt serialize to JSON as string
 if (!(BigInt.prototype as any).toJSON) {
@@ -34,7 +35,7 @@ export interface TrafficState {
   totalDown: bigint;
 }
 
-const trafficEventEmitter = new EventEmitter();
+export const trafficEventEmitter = new EventEmitter();
 trafficEventEmitter.setMaxListeners(500);
 
 // In-memory state isolated within the worker process
@@ -427,24 +428,27 @@ export async function syncToDbAndAggregate() {
 }
 
 export async function calculateAggregations() {
-  const now = new Date();
-  const h1 = new Date(now.getTime() - 60 * 60 * 1000);
-  const d1 = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const mo1 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const since = windowStarts();
 
-  const subs = await db.subscription.findMany({
-    select: { id: true, traffic: { select: { up: true, down: true } } },
-  });
+  // Four queries total, independent of the number of subscriptions and uuids.
+  // Previously this function issued three `aggregate()` calls per entity, in
+  // sequence, which made one sweep take minutes instead of milliseconds.
+  const [subs, uuidLogs, subRows, uuidRows, knownUuids] = await Promise.all([
+    db.subscription.findMany({
+      select: { id: true, traffic: { select: { up: true, down: true } } },
+    }),
+    db.uuidTrafficLog.findMany({ select: { xrayUuid: true, up: true, down: true } }),
+    trafficAggregator.fetchSubscriptionWindows(since),
+    trafficAggregator.fetchUuidWindows(since),
+    trafficAggregator.fetchKnownUuids(),
+  ]);
+
+  const subWindows = mergeWindows(
+    subs.map((sub) => sub.id),
+    subRows
+  );
 
   for (const sub of subs) {
-    const getSum = async (since: Date) => {
-      const result = await db.trafficHistory.aggregate({
-        where: { subscriptionId: sub.id, timestamp: { gte: since } },
-        _sum: { up: true, down: true },
-      });
-      return { up: BigInt(result._sum.up || 0), down: BigInt(result._sum.down || 0) };
-    };
-
     let totalUp = BigInt(0);
     let totalDown = BigInt(0);
     for (const t of sub.traffic) {
@@ -453,43 +457,30 @@ export async function calculateAggregations() {
     }
 
     cachedAggregates[sub.id] = {
-      h1: await getSum(h1),
-      d1: await getSum(d1),
-      mo1: await getSum(mo1),
+      ...subWindows[sub.id],
       total: { up: totalUp, down: totalDown },
     };
   }
 
-  const inbounds = await db.subscriptionInbound.findMany({ select: { xrayUuid: true } });
-  const histories = await db.uuidHistory.findMany({ select: { xrayUuid: true } });
-  const logs = await db.uuidTrafficLog.findMany({ select: { xrayUuid: true, up: true, down: true } });
-
-  const uuidSet = new Set<string>([
-    ...inbounds.map((i) => i.xrayUuid),
-    ...histories.map((h) => h.xrayUuid),
-    ...logs.map((l) => l.xrayUuid),
-  ]);
-
-  const logMap: Record<string, { up: bigint; down: bigint }> = {};
-  for (const log of logs) {
-    logMap[log.xrayUuid] = { up: log.up, down: log.down };
+  const uuidTotals: Record<string, { up: bigint; down: bigint }> = {};
+  for (const log of uuidLogs) {
+    uuidTotals[log.xrayUuid] = { up: log.up, down: log.down };
   }
 
-  for (const xrayUuid of uuidSet) {
-    const getSum = async (since: Date) => {
-      const result = await db.uuidTrafficHistory.aggregate({
-        where: { xrayUuid, timestamp: { gte: since } },
-        _sum: { up: true, down: true },
-      });
-      return { up: BigInt(result._sum.up || 0), down: BigInt(result._sum.down || 0) };
-    };
+  // Every uuid the tick can observe must have a cached entry: updateStateObj reads
+  // them without null checks, so the set keeps the old semantics (inbounds, history,
+  // logs) while the history rows themselves come from the grouped query.
+  const uuidIds = new Set<string>([
+    ...knownUuids,
+    ...uuidRows.map((row) => row.id),
+    ...uuidLogs.map((log) => log.xrayUuid),
+  ]);
+  const uuidWindows = mergeWindows(uuidIds, uuidRows);
 
-    const total = logMap[xrayUuid] || { up: BigInt(0), down: BigInt(0) };
-
+  for (const xrayUuid of uuidIds) {
+    const total = uuidTotals[xrayUuid] ?? { up: BigInt(0), down: BigInt(0) };
     cachedUuidAggregates[xrayUuid] = {
-      h1: await getSum(h1),
-      d1: await getSum(d1),
-      mo1: await getSum(mo1),
+      ...uuidWindows[xrayUuid],
       total: { up: total.up, down: total.down },
     };
   }
@@ -645,16 +636,7 @@ export function createWorkerServer() {
   });
 }
 
-export function startWorker() {
-  console.log('[Utka-Core] Starting Utka Core Engine (background worker)...');
-  const port = Number(process.env.CORE_PORT || process.env.WORKER_PORT) || 8007;
-  const host = process.env.CORE_HOST || process.env.WORKER_HOST || '0.0.0.0';
-
-  const server = createWorkerServer();
-  server.listen(port, host, () => {
-    console.log(`[Utka-Core] Internal stats/IPC server listening on http://${host}:${port}`);
-  });
-
+export function startTickLoop() {
   migrateLegacyNodeApiHost()
     .catch(console.error)
     .finally(() => {
@@ -668,6 +650,19 @@ export function startWorker() {
     tick();
     tickTimer = setInterval(tick, 5000);
   }, delay);
+}
+
+export function startWorker() {
+  console.log('[Utka-Core] Starting Utka Core Engine (background worker)...');
+  const port = Number(process.env.CORE_PORT || process.env.WORKER_PORT) || 8007;
+  const host = process.env.CORE_HOST || process.env.WORKER_HOST || '0.0.0.0';
+
+  const server = createWorkerServer();
+  server.listen(port, host, () => {
+    console.log(`[Utka-Core] Internal stats/IPC server listening on http://${host}:${port}`);
+  });
+
+  startTickLoop();
 
   // Graceful shutdown handling: wait for active tick/DB flush so reset Xray deltas are never lost
   const shutdown = async (signal: string) => {
