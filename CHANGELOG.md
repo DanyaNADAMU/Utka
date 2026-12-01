@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **History Indexes (`prisma/schema.prisma`)**: Added `(subscriptionId, timestamp)` / `(timestamp)` / `(isCompressed, timestamp)` on `TrafficHistory`, `(xrayUuid, timestamp)` / `(isCompressed, timestamp)` on `UuidTrafficHistory`, and `(subscriptionId)` on `UuidTrafficLog`, so windowed sums and the nightly compression cutoff stop resolving as full table scans.
+
+### Changed
+- **Traffic Aggregation Cost (`src/core.ts`, `src/lib/trafficAggregates.ts`)**: `calculateAggregations` no longer issues three `aggregate()` calls per subscription and per uuid (5544 sequential queries per sweep on production, each a sequential scan measured at ~83 ms). It now runs two grouped `FILTER` queries plus one `UNION` for the known-uuid set, keeping the same cached result shape. The aggregate sweep is also decoupled from the 5s tick and runs at most once a minute, and flushed deltas are applied to the cached windows until the next sweep.
+- **Admin Dashboard Queries (`src/app/admin/page.tsx`, `src/app/api/admin/system/route.ts`, `src/lib/trafficStats.ts`)**: The 14-day chart is grouped by day in SQL and cached for 60s instead of folding one row per history batch in JS on every render; the dashboard no longer calls `router.refresh()` every 5s per open tab, it refreshes on focus.
+- **Embedded Worker Duplication (`src/lib/trafficDaemon.ts`)**: The private copy of `tick`, DB sync, aggregation and compression is gone; the module now re-exports `src/core.ts` so the embedded entrypoint cannot drift from the worker implementation.
+
+### Fixed
+- **Nightly Compression Trigger (`src/core.ts`)**: Compression fired on every tick inside the 00:00 hour (up to twelve runs per night) and loaded the whole backlog at once; it now runs once per calendar day and processes the backlog in bounded batches.
+
 ## [v1.3.1] - 2026-11-27
 
 ### Added

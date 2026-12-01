@@ -132,9 +132,21 @@ export function TrafficStreamProvider({ children }: { children: React.ReactNode 
     fetchTraffic();
 
     const interval = setInterval(() => {
-      router.refresh();
       fetchTraffic();
     }, 5000);
+
+    // Refresh the server components on focus, not on every poll tick: each
+    // router.refresh() re-runs the server-side dashboard queries, and with several
+    // open tabs that alone kept the database busy around the clock.
+    let lastRefresh = Date.now();
+    const refreshIfStale = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (Date.now() - lastRefresh < 60_000) return;
+      lastRefresh = Date.now();
+      router.refresh();
+    };
+    document.addEventListener('visibilitychange', refreshIfStale);
+    window.addEventListener('focus', refreshIfStale);
 
     let animationFrame: number;
     const animate = () => {
@@ -147,6 +159,8 @@ export function TrafficStreamProvider({ children }: { children: React.ReactNode 
     return () => {
       clearInterval(interval);
       cancelAnimationFrame(animationFrame);
+      document.removeEventListener('visibilitychange', refreshIfStale);
+      window.removeEventListener('focus', refreshIfStale);
     };
   }, [mode, router]);
 
