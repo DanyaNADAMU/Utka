@@ -72,6 +72,12 @@ model TrafficHistory {
   down           BigInt
   timestamp      DateTime     @default(now())
   isCompressed   Boolean      @default(false)
+
+  // Windowed sums run per entity on every aggregation pass; without these PostgreSQL
+  // falls back to a full sequential scan of the entire history on each tick.
+  @@index([subscriptionId, timestamp])
+  @@index([timestamp])
+  @@index([isCompressed, timestamp])
 }
 
 model UuidHistory {
@@ -95,6 +101,8 @@ model UuidTrafficLog {
   up             BigInt       @default(0)
   down           BigInt       @default(0)
   lastUpdate     DateTime     @default(now())
+
+  @@index([subscriptionId])
 }
 
 model UuidTrafficHistory {
@@ -108,6 +116,10 @@ model UuidTrafficHistory {
   down           BigInt
   timestamp      DateTime     @default(now())
   isCompressed   Boolean      @default(false)
+
+  // Per-uuid windowed sums and the nightly compression cutoff both need this access path.
+  @@index([xrayUuid, timestamp])
+  @@index([isCompressed, timestamp])
 }
 
 model Node {
