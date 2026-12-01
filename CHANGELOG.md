@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.3.2] - 2026-12-01
+
 ### Added
 - **History Indexes (`prisma/schema.prisma`)**: Added `(subscriptionId, timestamp)` / `(timestamp)` / `(isCompressed, timestamp)` on `TrafficHistory`, `(xrayUuid, timestamp)` / `(isCompressed, timestamp)` on `UuidTrafficHistory`, and `(subscriptionId)` on `UuidTrafficLog`, so windowed sums and the nightly compression cutoff stop resolving as full table scans.
 
