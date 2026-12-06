@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   MAX_CONCURRENT_IPS: '0',
   // Legacy-only escape hatch: allow `utka user add` to provision without SSO.
   ALLOW_CLI_PROVISION: 'false',
+  // Background sweep that revokes devices of accounts deactivated in Authentik.
+  AUTHENTIK_SYNC_ENABLED: 'false',
 } as const;
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS | string;

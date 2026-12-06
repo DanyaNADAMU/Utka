@@ -1,8 +1,6 @@
 import NextAuth from "next-auth"
 import AuthentikProvider from "next-auth/providers/authentik"
 import db from "@/lib/db"
-import { addVlessUser, getClientInboundTags } from "@/lib/xray"
-import crypto from "crypto"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -59,65 +57,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
         }
 
-        // Ensure user has an Xray UUID (via a default Subscription)
-        let defaultSub = await db.subscription.findFirst({
-          where: { userId: dbUser.id }
-        });
-
-        if (!defaultSub) {
-          // Find or create a default node
-          let defaultNode = await db.node.findFirst();
-          if (!defaultNode) {
-            defaultNode = await db.node.create({
-              data: {
-                name: "Main Server",
-                address: process.env.XRAY_SERVER_DOMAIN || process.env.XRAY_SERVER_DOMAIN_OR_IP || "127.0.0.1",
-                port: 443,
-                apiHost: process.env.XRAY_API_URL || "unix:///app/xray/api.sock"
-              }
-            });
-          }
-
-          defaultSub = await db.subscription.create({
-            data: {
-              name: "Default Device",
-              userId: dbUser.id,
-              nodeId: defaultNode.id,
-            }
-          });
-
-          // Push new user to Xray inbounds (Admins get all nodes; regular users get client inbounds: Frankfurt & Moscow)
-          const activeInboundTags = await getClientInboundTags();
-          const activeNodes = await db.node.findMany({ where: { isActive: true } });
-          const isAdmin = dbUser.role === 'ADMIN';
-          const defaultClientTags = ['vless-frankfurt', 'vless-in'];
-          
-          for (const node of activeNodes) {
-            for (const tag of activeInboundTags) {
-              if (!isAdmin && (!node.isMaster || !defaultClientTags.includes(tag))) {
-                continue;
-              }
-              const newUuid = crypto.randomUUID();
-              await db.subscriptionInbound.create({
-                data: {
-                  subscriptionId: defaultSub.id,
-                  nodeId: node.id,
-                  inboundTag: tag,
-                  xrayUuid: newUuid
-                }
-              });
-              await db.uuidHistory.create({
-                data: {
-                  subscriptionId: defaultSub.id,
-                  nodeId: node.id,
-                  inboundTag: tag,
-                  xrayUuid: newUuid
-                }
-              });
-              await addVlessUser(node.apiHost, tag, `${defaultSub.id}_${tag}_${newUuid}`, newUuid);
-            }
-          }
-        }
+        // No subscription is created here on purpose.
+        //
+        // Signing in proves identity; it does not express intent. Clients are
+        // issued by an explicit "add device" action (or the CLI device-code flow),
+        // which is what makes the device model auditable and revocable. The
+        // previous behaviour — a working subscription for anyone who logged in —
+        // also meant a first visit silently consumed a device slot.
       }
       return true;
     },

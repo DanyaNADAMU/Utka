@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Device Issuance (`src/lib/deviceService.ts`, `src/app/dash/actions.ts`)**: `createDevice` mints a six-word token, provisions the device's inbounds immediately and enforces `MAX_DEVICES_PER_USER`; `revokeDevice`, `suspendDevice` and `resumeDevice` remove or restore every UUID, including pending rotations, so a revoke does not leave a working credential behind.
+- **Device Delivery Path (`src/lib/deviceSubscriptionPath.ts`)**: ACTIVE subscriptions get their own path that never changes topology on a GET — inbounds are decided at issuance — while keeping UUID rotation per fetch.
+- **Clash Hand-off (`src/lib/rawPayloadCache.ts`, `src/sub.ts`)**: the payload is rendered once and parked under a one-shot id for the converter, so a Clash request no longer rotates UUIDs twice or records `127.0.0.1` as the device address.
+- **Abuse Limits (`src/lib/subRateLimit.ts`)**: per-token bucket plus a per-address 404 budget, so a scan is refused without a database query while a revoked device polling normally never blocks its own network.
+- **Key Cache (`src/lib/tokenCache.ts`)**: known keys warmed at start, refreshed by a three-second watermark and by an internal notification after every write.
+- **Identity Sweep (`src/lib/authentikSync.ts`)**: `utka-core` revokes devices of accounts deactivated or moved to `Guests` in Authentik; a provider outage revokes nobody.
+- **Portal Device List (`src/app/dash/page.tsx`, `src/components/AddDeviceForm.tsx`, `src/components/DeviceActions.tsx`)**: users see their devices, add one, and revoke or resume it; every action re-checks ownership.
+
+### Changed
+- **Login No Longer Provisions (`src/auth.ts`)**: signing in creates the account and syncs its role, nothing else. A working subscription for anyone who logged in also silently consumed a device slot.
+- **Admin Token Regeneration (`src/app/admin/users/actions.ts`)**: regenerating mints a six-word token, updates its lookup key and invalidates the delivery cache immediately.
+- **Manual Provisioning (`src/app/admin/users/actions.ts`, `src/cli/utka.ts`)**: creating an account by hand from the panel is refused while the device model is on, and `utka user add` requires `ALLOW_CLI_PROVISION=true` as a deliberate break-glass action.
+
 - **Subscription Token Primitives (`src/lib/subToken.ts`, `src/lib/bip39English.ts`, `scripts/gen-bip39-wordlist.sh`)**: Six-word BIP39 tokens with a normalised lookup key, separator/case/look-alike folding and four-letter-prefix abbreviation expansion. The wordlist is vendored and pinned by SHA-256 so the token space cannot change silently.
 - **Device State Columns (`prisma/schema.prisma`)**: `Subscription` gained `tokenKey` (unique, null for legacy rows), `state` (default `LEGACY`), `deviceLabel`, `createdVia`, UA/last-seen audit fields and `revokedAt`, plus an index on `state`.
 - **Device Model Settings (`src/lib/settings.ts`)**: `DEVICE_MODEL_ENABLED`, `MAX_DEVICES_PER_USER`, `UA_PIN_MODE`, `MAX_CONCURRENT_IPS` and `ALLOW_CLI_PROVISION`, all defaulting to today's behaviour.

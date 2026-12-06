@@ -2,6 +2,8 @@ import http from 'http';
 import { processSubscription } from '@/lib/subscriptionHandler';
 import { getConfigIniContent } from '@/lib/clashConfig';
 import { closeHttpServerGracefully } from '@/lib/httpShutdown';
+import { refreshTokenCache, startTokenCacheSync } from '@/lib/tokenCache';
+import { takeRawPayload } from '@/lib/rawPayloadCache';
 import db from '@/lib/db';
 
 /**
@@ -26,6 +28,31 @@ export function createSubServer() {
             timestamp: Date.now(),
           })
         );
+        return;
+      }
+
+      // Internal: a pre-rendered payload handed to the Clash converter.
+      //
+      // The converter fetches from loopback with its own User-Agent; letting that
+      // second fetch re-enter the normal pipeline would rotate UUIDs twice per
+      // poll and record the proxy as the device address.
+      if (pathname.startsWith('/_internal/raw/')) {
+        const payload = takeRawPayload(pathname.slice('/_internal/raw/'.length));
+        if (!payload) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Not found' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(payload);
+        return;
+      }
+
+      // Internal: immediate cache refresh after a device is created or revoked.
+      if (pathname === '/internal/cache/refresh') {
+        await refreshTokenCache();
+        res.writeHead(204);
+        res.end();
         return;
       }
 
@@ -70,6 +97,8 @@ export function startSubServer() {
   const host = process.env.SUB_HOST || '0.0.0.0';
 
   const server = createSubServer();
+  void refreshTokenCache();
+  startTokenCacheSync();
   server.listen(port, host, () => {
     console.log(`[Sub] Subscription service listening on http://${host}:${port}`);
   });

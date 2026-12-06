@@ -7,7 +7,8 @@
     "cancel": "Cancel",
     "copied": "Copied",
     "downloaded": "Downloaded",
-    "uploaded": "Uploaded"
+    "uploaded": "Uploaded",
+    "sign_out": "Sign out"
   },
   "dashboard": {
     "title": "My Connections",
@@ -17,7 +18,27 @@
     "scan_qr": "Scan this code in V2Ray, Shadowrocket, or similar app.",
     "copy_link": "Copy Link",
     "auto_config": "Universal Link",
-    "auto_config_desc": "Copy this link and add it to your VPN app (Subscription section) to get all available connections at once."
+    "auto_config_desc": "Copy this link and add it to your VPN app (Subscription section) to get all available connections at once.",
+    "devices_title": "My devices",
+    "devices_desc": "Each device has its own subscription link. Revoking one device does not affect the others.",
+    "devices_empty": "No devices yet. Add one to get a subscription link.",
+    "device_add": "Add device",
+    "device_label": "Device name",
+    "device_label_placeholder": "e.g. iPhone",
+    "device_created": "Created",
+    "device_last_seen": "Last seen",
+    "device_never_seen": "never",
+    "device_revoke": "Revoke",
+    "device_revoke_confirm": "Revoke this device? Its link stops working immediately.",
+    "device_resume": "Resume",
+    "device_state_active": "active",
+    "device_state_suspended": "paused",
+    "device_state_revoked": "revoked",
+    "device_state_legacy": "legacy",
+    "device_disabled": "Device management is disabled on this instance. Existing subscriptions keep working.",
+    "device_limit_reached": "Device limit reached. Revoke an old device first.",
+    "device_created_ok": "Device created.",
+    "device_error": "Could not complete the operation."
   },
   "admin": {
     "sidebar": {

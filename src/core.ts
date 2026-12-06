@@ -9,6 +9,7 @@ import {
 } from '@/lib/xray';
 import { closeHttpServerGracefully } from '@/lib/httpShutdown';
 import { cleanupExpiredUuids } from '@/lib/uuidCleanup';
+import { maybeSyncAuthentikUsers } from '@/lib/authentikSync';
 import { mergeWindows, trafficAggregator, windowStarts } from '@/lib/trafficAggregates';
 
 // Make BigInt serialize to JSON as string
@@ -211,6 +212,10 @@ export async function tick() {
   const run = async () => {
     const now = new Date();
     const seconds = now.getSeconds();
+
+    // Identity-provider reconciliation: without it a user removed from Authentik
+    // keeps a working subscription forever, because delivery never asks the IdP.
+    void maybeSyncAuthentikUsers(now.getTime());
 
     const nodes = await db.node.findMany({ where: { isActive: true } });
 

@@ -34,6 +34,16 @@ vi.mock('@/lib/legacySubscriptionPath', () => ({
   legacySubscriptionPath: (...args: unknown[]) => legacyPath(...args),
 }));
 
+const devicePath = vi.fn().mockResolvedValue({
+  status: 200,
+  headers: { 'Content-Type': 'text/plain' },
+  body: 'device',
+});
+
+vi.mock('@/lib/deviceSubscriptionPath', () => ({
+  deviceSubscriptionPath: (...args: unknown[]) => devicePath(...args),
+}));
+
 import { processSubscription } from '@/lib/subscriptionHandler';
 
 function row(overrides: Record<string, unknown> = {}) {
@@ -62,6 +72,7 @@ beforeEach(() => {
   findFirst.mockReset();
   findUnique.mockReset();
   legacyPath.mockClear();
+  devicePath.mockClear();
 });
 
 describe('processSubscription routing', () => {
@@ -129,8 +140,7 @@ describe('processSubscription routing', () => {
     expect(legacyPath).not.toHaveBeenCalled();
   });
 
-  it('refuses to serve an ACTIVE row before the device path exists', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('serves an ACTIVE row through the device path', async () => {
     findFirst.mockResolvedValue(row({ state: 'ACTIVE' }));
 
     const result = await processSubscription({
@@ -139,10 +149,21 @@ describe('processSubscription routing', () => {
       slug: ['river-cancel-zebra-hazard-ocean-timber'],
     });
 
-    expect(result.status).toBe(404);
+    expect(result.body).toBe('device');
+    expect(devicePath).toHaveBeenCalledTimes(1);
     expect(legacyPath).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalled();
-    error.mockRestore();
+  });
+
+  it('never serves an ACTIVE row through the legacy path', async () => {
+    findFirst.mockResolvedValue(row({ state: 'ACTIVE' }));
+
+    await processSubscription({
+      ...baseOptions,
+      url: 'https://nada.mu/river-cancel-zebra-hazard-ocean-timber',
+      slug: ['river-cancel-zebra-hazard-ocean-timber'],
+    });
+
+    expect(legacyPath).not.toHaveBeenCalled();
   });
 
   it('returns 404 for an unknown token', async () => {

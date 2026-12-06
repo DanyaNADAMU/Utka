@@ -2,6 +2,9 @@ import db from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { subTokenLookupKeys } from '@/lib/subToken';
 import { legacySubscriptionPath } from '@/lib/legacySubscriptionPath';
+import { deviceSubscriptionPath } from '@/lib/deviceSubscriptionPath';
+import { isKnownToken, isTokenCacheWarm } from '@/lib/tokenCache';
+import { allowTokenFetch, isBlocked, recordFailure, retryAfterSeconds } from '@/lib/subRateLimit';
 import type {
   ProcessSubOptions,
   ProcessSubResult,
@@ -29,6 +32,18 @@ function notFound(): ProcessSubResult {
     status: 404,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ error: 'Not found' }),
+  };
+}
+
+function tooManyRequests(retryAfter: number): ProcessSubResult {
+  return {
+    status: 429,
+    headers: {
+      'Content-Type': 'application/json',
+      'Retry-After': String(retryAfter),
+      'Cache-Control': 'no-store',
+    },
+    body: JSON.stringify({ error: 'Too many requests' }),
   };
 }
 
@@ -133,12 +148,19 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
 
   const headerGet = (name: string): string => {
     const val = headers[name.toLowerCase()] ?? headers[name];
+    if (val === undefined) return '';
     if (Array.isArray(val)) return val[0] || '';
     return val || '';
   };
 
   const userAgent = headerGet('user-agent') || 'unknown';
   console.log(`[DEBUG ROUTE] ${redactPath(url)} | Slug: ${slug.length} segment(s) | User-Agent: ${userAgent}`);
+
+  // An address that has spent its miss budget is refused before any parsing or
+  // query: that is the whole point of the budget.
+  if (isBlocked(clientIp)) {
+    return tooManyRequests(retryAfterSeconds(clientIp));
+  }
 
   if (!slug || slug.length === 0) {
     return notFound();
@@ -151,9 +173,18 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     return notFound();
   }
 
+  if (!allowTokenFetch(token)) {
+    return tooManyRequests(60);
+  }
+
   const sub = await findSubscription(token);
 
   if (!sub) {
+    // A key the cache knows but the row lookup missed means a revoked or
+    // suspended device still polling; that is expected behaviour, not a scan, so
+    // it must not consume the address's budget.
+    const known = isTokenCacheWarm() && isKnownToken(token.replace(/[^a-z]/gi, '').toLowerCase());
+    if (!known) recordFailure(clientIp);
     return notFound();
   }
 
@@ -169,8 +200,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       return {
         status: 403,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-        body:
-          'This device is paused. Confirm it in the Utka dashboard to resume access.\n',
+        body: 'This device is paused. Confirm it in the Utka dashboard to resume access.\n',
       };
 
     case 'REVOKED':
@@ -178,11 +208,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       return notFound();
 
     case 'ACTIVE':
-      // Phase 1 lands the device path. Until it exists, an ACTIVE row must fail
-      // loudly instead of being served by the legacy path, which would bypass
-      // every device check.
-      console.error(`[Sub] ACTIVE subscription ${sub.id} has no delivery path yet`);
-      return notFound();
+      return deviceSubscriptionPath({ ...options, clientIp, settings, sub });
 
     default:
       console.error(`[Sub] Subscription ${sub.id} has unknown state ${JSON.stringify(sub.state)}`);

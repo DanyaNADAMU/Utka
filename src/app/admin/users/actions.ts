@@ -6,6 +6,9 @@ import { addVlessUser, removeVlessUser, getClientInboundTags, getXrayInboundTags
 import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { sendSubscriptionWebhook } from '@/lib/webhook';
+import { getSettings } from '@/lib/settings';
+import { generateSubToken, subTokenKey } from '@/lib/subToken';
+import { notifyTokenCacheRefresh, refreshTokenCache } from '@/lib/tokenCache';
 
 export async function createUserAction(data: {
   email?: string;
@@ -20,6 +23,14 @@ export async function createUserAction(data: {
   }
 
   try {
+    // Manual user creation bypasses the SSO gate: the account it makes cannot log
+    // in, and the subscription it hands out was never tied to an identity. With
+    // the device model on, the correct action is to add a device to a real user.
+    const settings = await getSettings();
+    if (settings.DEVICE_MODEL_ENABLED === 'true') {
+      return { success: false, error: 'DEVICE_MODEL_ENABLED' };
+    }
+
     const email = data.email?.trim() || null;
     const name = data.name?.trim() || null;
     const subName = data.subName?.trim() || 'Default Device';
@@ -131,10 +142,18 @@ export async function regenerateTokenAction(subscriptionId: string) {
   if (!session?.user || (session.user as any).role !== 'ADMIN') return { success: false, error: 'Unauthorized' };
 
   try {
+    const token = generateSubToken();
+    const tokenKey = subTokenKey(token);
+
     await db.subscription.update({
       where: { id: subscriptionId },
-      data: { token: crypto.randomUUID() },
+      data: { token, tokenKey },
     });
+
+    // The old token must stop resolving now, not on the next cache poll.
+    await refreshTokenCache();
+    void notifyTokenCacheRefresh();
+
     revalidatePath(`/admin/users/${subscriptionId}`);
     return { success: true };
   } catch (error: any) {

@@ -11,6 +11,7 @@ import {
   syncAllNodesService,
 } from '@/lib/userService';
 import { getXrayInboundTags } from '@/lib/xray';
+import { getSettings } from '@/lib/settings';
 
 function formatBytes(bytes: bigint | number): string {
   const b = typeof bytes === 'bigint' ? bytes : BigInt(bytes || 0);
@@ -196,6 +197,19 @@ async function handleUserAdd(args: string[]) {
       subName = args[i + 1];
       i++;
     }
+  }
+
+  // With the device model on, provisioning without SSO is a break-glass action
+  // only. It stays available because a locked-out operator needs a way in, but it
+  // must be a deliberate switch rather than the default.
+  const settings = await getSettings();
+  if (settings.DEVICE_MODEL_ENABLED === 'true' && settings.ALLOW_CLI_PROVISION !== 'true') {
+    console.error(
+      '\x1b[31m✖ Refusing to provision without SSO.\x1b[0m\n' +
+      '  The device model is enabled: add the device from the dashboard, or set\n' +
+      '  ALLOW_CLI_PROVISION=true for a deliberate break-glass action.'
+    );
+    process.exit(1);
   }
 
   console.log(`Creating user \x1b[1m${name}\x1b[0m...`);
