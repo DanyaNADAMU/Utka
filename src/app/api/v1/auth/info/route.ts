@@ -11,7 +11,11 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const issuer = process.env.AUTHENTIK_ISSUER;
+  // The CLI device flow lives on its own Authentik application, so its issuer
+  // differs from the one NextAuth uses. Falling back keeps a single-application
+  // deployment working, but the two must not be confused: the audience check
+  // would reject every token issued by the wrong app.
+  const issuer = process.env.AUTHENTIK_CLI_ISSUER || process.env.AUTHENTIK_ISSUER;
   const clientId = process.env.AUTHENTIK_CLI_CLIENT_ID || 'utka-cli';
 
   if (!issuer) {

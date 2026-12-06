@@ -17,7 +17,11 @@ import { buildSubscriptionUrl } from '@/lib/subscriptionUrl';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const issuer = process.env.AUTHENTIK_ISSUER;
+  // The CLI device flow lives on its own Authentik application, so its issuer
+  // differs from the one NextAuth uses. Falling back keeps a single-application
+  // deployment working, but the two must not be confused: the audience check
+  // would reject every token issued by the wrong app.
+  const issuer = process.env.AUTHENTIK_CLI_ISSUER || process.env.AUTHENTIK_ISSUER;
   if (!issuer) {
     return NextResponse.json({ error: 'OIDC is not configured' }, { status: 503 });
   }

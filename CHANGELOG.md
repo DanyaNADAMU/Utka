@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **CLI Issuer (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`)**: the device flow reads `AUTHENTIK_CLI_ISSUER` instead of the panel's issuer. The two are different Authentik applications, and the audience check would reject every token issued by the wrong one.
 - **Rollback Across a Schema Expansion (`entrypoint.sh`)**: when the database is newer than the build, Prisma asks for `--accept-data-loss`; the entrypoint now starts instead of refusing, so rolling back to a previous image stays possible. Any other schema-sync failure still stops the container.
 - **Additive Unique Index (`entrypoint.sh`)**: the container prepares the new `Subscription.tokenKey` column and its unique index before `prisma db push`. Without it the push refuses a UNIQUE constraint on a populated table and the service never starts; the only alternative it offers is `--accept-data-loss`, which would also approve a genuinely destructive change later.
 - **Deploy Workflow Inputs (`.github/workflows/build.yml`, `.github/workflows/release.yml`)**: the shared deploy workflow now requires an explicit `environment`, so both callers pass `staging` or `production`. Without it the whole run fails at startup with an invalid-workflow error and no job ever starts.
