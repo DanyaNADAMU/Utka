@@ -29,7 +29,21 @@ END $$;
 SQL
 
 echo "[Utka] Syncing PostgreSQL database schema..."
-prisma db push --skip-generate
+if ! prisma db push --skip-generate > /tmp/utka-dbpush.log 2>&1; then
+    cat /tmp/utka-dbpush.log
+    # The only failure that is safe to start through is the one Prisma describes
+    # as needing --accept-data-loss. That is what an *older* image sees on a
+    # database a newer image already extended: it wants to remove columns it does
+    # not know about. Refusing to start there makes every schema expansion
+    # un-rollback-able, which is worse than running without the schema this build
+    # expects — and the deploy self-check still decides whether the roll is good.
+    if grep -q -- '--accept-data-loss' /tmp/utka-dbpush.log; then
+        echo "[Utka] Database is newer than this build; starting without changing it."
+    else
+        echo "[Utka] Schema sync failed for a reason that is not a rollback; refusing to start."
+        exit 1
+    fi
+fi
 
 ENABLE_CORE="${UTKA_ENABLE_CORE:-${ENABLE_WORKER:-true}}"
 ENABLE_SUB="${UTKA_ENABLE_SUB:-${ENABLE_SUB:-true}}"
