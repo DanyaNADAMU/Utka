@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Additive Unique Index (`entrypoint.sh`)**: the container prepares the new `Subscription.tokenKey` column and its unique index before `prisma db push`. Without it the push refuses a UNIQUE constraint on a populated table and the service never starts; the only alternative it offers is `--accept-data-loss`, which would also approve a genuinely destructive change later.
 - **Deploy Workflow Inputs (`.github/workflows/build.yml`, `.github/workflows/release.yml`)**: the shared deploy workflow now requires an explicit `environment`, so both callers pass `staging` or `production`. Without it the whole run fails at startup with an invalid-workflow error and no job ever starts.
 
 ### Added

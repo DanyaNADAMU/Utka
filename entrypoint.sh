@@ -9,6 +9,25 @@ set -e
 # Ignore SIGHUP so terminal disconnects or conmon socket events do not terminate PID 1
 trap '' HUP
 
+echo "[Utka] Preparing additive schema changes..."
+# `prisma db push` refuses to add a UNIQUE constraint to a populated table,
+# because it cannot prove existing rows are unique, and its advice is
+# --accept-data-loss — a flag that would also rubber-stamp a genuinely
+# destructive change on some later deploy. The column below is new, so every
+# existing value is NULL and NULLs never collide. Create exactly the index
+# Prisma would create, under the name it expects, so the push finds the
+# finished state instead of asking for a blanket waiver.
+prisma db execute --stdin <<'SQL' || true
+DO $$
+BEGIN
+  IF to_regclass('"Subscription"') IS NOT NULL THEN
+    ALTER TABLE "Subscription" ADD COLUMN IF NOT EXISTS "tokenKey" TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS "Subscription_tokenKey_key"
+      ON "Subscription" ("tokenKey");
+  END IF;
+END $$;
+SQL
+
 echo "[Utka] Syncing PostgreSQL database schema..."
 prisma db push --skip-generate
 
