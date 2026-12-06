@@ -38,7 +38,10 @@
     "device_disabled": "Device management is disabled on this instance. Existing subscriptions keep working.",
     "device_limit_reached": "Device limit reached. Revoke an old device first.",
     "device_created_ok": "Device created.",
-    "device_error": "Could not complete the operation."
+    "device_error": "Could not complete the operation.",
+    "device_pending_ua": "This link was last used by a different client. If that was you, confirm to allow it.",
+    "device_pending_ip": "This device was used from more addresses than allowed. If that was you, confirm to keep it.",
+    "device_confirm": "Confirm"
   },
   "admin": {
     "sidebar": {

@@ -14,6 +14,18 @@ const { db, addVlessUser, buildClientLink } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({ default: db }));
+const { suspendDevice, sendWebhook } = vi.hoisted(() => ({
+  suspendDevice: vi.fn().mockResolvedValue({ ok: true }),
+  sendWebhook: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/deviceService', () => ({
+  suspendDevice: (...args: unknown[]) => suspendDevice(...args),
+}));
+vi.mock('@/lib/webhook', () => ({
+  sendSubscriptionWebhook: (...args: unknown[]) => sendWebhook(...args),
+}));
+
 vi.mock('@/lib/xray', () => ({
   addVlessUser: (...args: unknown[]) => addVlessUser(...args),
   buildClientLink: (...args: unknown[]) => buildClientLink(...args),
@@ -44,7 +56,7 @@ function context(overrides: Partial<SubscriptionContext> = {}): SubscriptionCont
     slug: ['river-cancel-zebra-hazard-ocean-timber'],
     headers: { 'user-agent': 'Hiddify/2.5.7', accept: '*/*' },
     clientIp: '198.51.100.7',
-    settings: { OLD_UUID_EXPIRE_MINUTES: '60', SUB_PATH: '/[token]' },
+    settings: { OLD_UUID_EXPIRE_MINUTES: '60', SUB_PATH: '/[token]', UA_PIN_MODE: 'alert' },
     sub: {
       id: 'sub-1',
       token: 'river-cancel-zebra-hazard-ocean-timber',
@@ -179,5 +191,74 @@ describe('device delivery path', () => {
 
     expect(db.expiringUuid.create).not.toHaveBeenCalled();
     expect(addVlessUser).not.toHaveBeenCalled();
+  });
+
+  it('pins the client on the first fetch', async () => {
+    await deviceSubscriptionPath(
+      context({ url: 'https://nada.mu/token?raw=true', headers: { 'user-agent': 'Hiddify/2.5.7 (iPhone; iOS 18.1)', accept: '*/*' } })
+    );
+
+    expect(db.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'sub-1' },
+      data: expect.objectContaining({ uaFamily: 'hiddify', uaPlatform: 'ios' }),
+    });
+  });
+
+  it('serves a different client but records a pending card in alert mode', async () => {
+    const ctx = context({
+      url: 'https://nada.mu/token?raw=true',
+      headers: { 'user-agent': 'ClashMetaForWindows/v1.18.0', accept: '*/*' },
+    });
+    ctx.sub.uaFamily = 'hiddify';
+    ctx.sub.uaPlatform = 'ios';
+    ctx.settings = { ...ctx.settings, UA_PIN_MODE: 'alert' };
+
+    const result = await deviceSubscriptionPath(ctx);
+
+    expect(result.status).toBe(200);
+    expect(suspendDevice).not.toHaveBeenCalled();
+    expect(db.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'sub-1' },
+      data: expect.objectContaining({ pendingReason: 'UA_MISMATCH', pendingUaFamily: 'clash' }),
+    });
+    expect(sendWebhook).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'device.pending' })
+    );
+  });
+
+  it('pauses the device on a different client in enforce mode', async () => {
+    const ctx = context({
+      url: 'https://nada.mu/token?raw=true',
+      headers: { 'user-agent': 'ClashMetaForWindows/v1.18.0', accept: '*/*' },
+    });
+    ctx.sub.uaFamily = 'hiddify';
+    ctx.sub.uaPlatform = 'ios';
+    ctx.settings = { ...ctx.settings, UA_PIN_MODE: 'enforce' };
+
+    const result = await deviceSubscriptionPath(ctx);
+
+    expect(result.status).toBe(403);
+    expect(result.body).toMatch(/not issued to/i);
+    // Nothing was rotated for a request that is not going to be served.
+    expect(db.expiringUuid.create).not.toHaveBeenCalled();
+    expect(suspendDevice).toHaveBeenCalledWith('sub-1');
+  });
+
+  it('clears a stale mismatch card when the pinned client returns', async () => {
+    const ctx = context({
+      url: 'https://nada.mu/token?raw=true',
+      headers: { 'user-agent': 'Hiddify/2.5.7 (iPhone; iOS 18.1)', accept: '*/*' },
+    });
+    ctx.sub.uaFamily = 'hiddify';
+    ctx.sub.uaPlatform = 'ios';
+    ctx.sub.pendingReason = 'UA_MISMATCH';
+    ctx.settings = { ...ctx.settings, UA_PIN_MODE: 'alert' };
+
+    await deviceSubscriptionPath(ctx);
+
+    expect(db.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'sub-1' },
+      data: expect.objectContaining({ pendingReason: null }),
+    });
   });
 });

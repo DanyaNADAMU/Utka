@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Client Pinning (`src/lib/clientIdentity.ts`)**: a User-Agent is reduced to family and platform (version discarded) and compared with the identity pinned on the first fetch. `UA_PIN_MODE` chooses `off`, `alert` (record a dashboard card and a `device.pending` webhook) or `enforce` (pause the device until the owner confirms). Confirming on resume adopts the new identity.
+- **Concurrent-Address Limit (`src/lib/deviceSessions.ts`, `src/lib/ipLimitMonitor.ts`)**: `utka-core` reads Xray's online-address report (`GetUsersStats`), collapses IPv6 to /64, counts distinct addresses per device in a ten-minute window and notifies first. A device is paused only if the excess survives the grace period; a node that does not answer is never treated as "nobody online".
+- **Pending Cards (`src/app/dash/page.tsx`, `src/components/DeviceActions.tsx`)**: a flagged device shows why and offers a single confirmation that both resumes it and adopts the client identity that was seen.
+- **Online Statistics (`xray/config.json`)**: `statsUserOnline` is enabled so the concurrent-address check has data to work from.
+
+### Documentation
+
+- `docs/en/README.md` and `docs/ru/README.md` describe the device model, the four states, `utka device add` and the two policy switches.
+
 - **Device Enrollment for Browserless Hosts (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`, `src/cli/deviceFlow.ts`)**: RFC 8628 device authorization against Authentik followed by a single enrollment call. The access token is verified and dropped; the machine keeps only an opaque Utka token, so no identity-provider credential ever lands in a proxy configuration.
 - **OIDC Validation (`src/lib/oidc.ts`)**: hand-rolled, fail-closed verification of `alg`, signature, `iss`, `aud`, `exp` and `nbf` against the provider's JWKS, with one forced key refresh for rotation.
 - **Device Settings Screen (`src/app/admin/settings/page.tsx`)**: the device model, per-user limit, pinning mode, concurrent-address limit, CLI escape hatch and the Authentik sweep are editable from the panel instead of only through SQL.

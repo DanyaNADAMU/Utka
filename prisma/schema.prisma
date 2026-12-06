@@ -29,6 +29,13 @@ model Subscription {
   uaFamily    String?
   uaPlatform  String?
   uaRawHash   String?
+  // Set when the identity used to fetch differs from the pinned one, or when the
+  // concurrent-address limit is exceeded. The portal turns it into a card.
+  pendingReason   String? // UA_MISMATCH | IP_LIMIT
+  pendingUaFamily String?
+  pendingUaPlatform String?
+  pendingUaRawHash  String?
+  pendingAt   DateTime?
   lastSeenIp  String?
   lastSeenAt  DateTime?
   revokedAt   DateTime?

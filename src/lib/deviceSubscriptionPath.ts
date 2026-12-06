@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import db from '@/lib/db';
 import { addVlessUser, buildClientLink } from '@/lib/xray';
 import { putRawPayload } from '@/lib/rawPayloadCache';
+import { decideUaPin, identifyClient } from '@/lib/clientIdentity';
+import { suspendDevice } from '@/lib/deviceService';
+import { sendSubscriptionWebhook } from '@/lib/webhook';
 import type { ProcessSubResult, SubscriptionContext } from '@/lib/subscriptionTypes';
 
 /**
@@ -121,6 +124,77 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
     };
   }
 
+  // --- Identity gate: the outer request is the only place this can run ---
+  //
+  // The Clash converter fetches the raw payload from loopback with its own UA, but
+  // it never reaches this point: it reads the parked payload instead. So a
+  // mismatch here is always the real client, never the converter.
+  const identity = identifyClient(userAgent);
+  const pinDecision = decideUaPin(
+    { uaFamily: sub.uaFamily, uaPlatform: sub.uaPlatform, uaRawHash: sub.uaRawHash },
+    identity,
+    settings.UA_PIN_MODE ?? 'off'
+  );
+
+  if (pinDecision.action === 'block') {
+    console.warn(
+      `[Sub] Device ${sub.id} presented a different client (${identity.family}/${identity.platform}); pausing it`
+    );
+    await db.subscription.update({
+      where: { id: sub.id },
+      data: {
+        pendingReason: 'UA_MISMATCH',
+        pendingUaFamily: identity.family,
+        pendingUaPlatform: identity.platform,
+        pendingUaRawHash: identity.rawHash,
+        pendingAt: new Date(),
+        lastSeenIp: clientIp,
+        lastSeenAt: new Date(),
+      },
+    });
+    await suspendDevice(sub.id);
+    void sendSubscriptionWebhook({
+      event: 'device.pending',
+      subscription: { id: sub.id, reason: 'UA_MISMATCH', userEmail: sub.user?.email ?? null },
+    }).catch(() => {});
+    return {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      body:
+        'This device was used by a client it was not issued to. Confirm the change in the Utka dashboard to resume access.\n',
+    };
+  }
+
+  const identityWrite: Record<string, unknown> = {};
+  if (pinDecision.firstSeen) {
+    // Pin on the first real client fetch, not at issuance: the panel cannot know
+    // which client will install the link.
+    identityWrite.uaFamily = identity.family;
+    identityWrite.uaPlatform = identity.platform;
+    identityWrite.uaRawHash = identity.rawHash;
+  }
+  if (pinDecision.action === 'alert') {
+    console.warn(
+      `[Sub] Device ${sub.id} client mismatch (${identity.family}/${identity.platform}); alert only`
+    );
+    identityWrite.pendingReason = 'UA_MISMATCH';
+    identityWrite.pendingUaFamily = identity.family;
+    identityWrite.pendingUaPlatform = identity.platform;
+    identityWrite.pendingUaRawHash = identity.rawHash;
+    identityWrite.pendingAt = new Date();
+    void sendSubscriptionWebhook({
+      event: 'device.pending',
+      subscription: { id: sub.id, reason: 'UA_MISMATCH', userEmail: sub.user?.email ?? null },
+    }).catch(() => {});
+  } else if (pinDecision.action === 'allow' && sub.pendingReason === 'UA_MISMATCH') {
+    // The original client came back; the card is stale and must not linger.
+    identityWrite.pendingReason = null;
+    identityWrite.pendingUaFamily = null;
+    identityWrite.pendingUaPlatform = null;
+    identityWrite.pendingUaRawHash = null;
+    identityWrite.pendingAt = null;
+  }
+
   // --- One rotation, one payload, whichever consumer asks for it ---
   const links: string[] = [];
   const expireMinutes = Number(settings.OLD_UUID_EXPIRE_MINUTES) || 2031;
@@ -191,7 +265,7 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
 
   await db.subscription.update({
     where: { id: sub.id },
-    data: { lastFetched: new Date(), lastSeenIp: clientIp, lastSeenAt: new Date() },
+    data: { lastFetched: new Date(), lastSeenIp: clientIp, lastSeenAt: new Date(), ...identityWrite },
   });
 
   // --- Clash/Sing-box conversion: hand the payload over, do not re-enter ---

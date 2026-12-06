@@ -146,6 +146,14 @@ export default async function Dashboard() {
                           <code className="text-xs text-emerald-400 font-mono whitespace-nowrap select-all">{subLink}</code>
                         </div>
 
+                        {device.pendingReason && (
+                          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                            {device.pendingReason === 'UA_MISMATCH'
+                              ? t.device_pending_ua
+                              : t.device_pending_ip}
+                          </div>
+                        )}
+
                         <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
                           <span>{t.device_created}: {device.createdAt.toISOString().slice(0, 10)}</span>
                           <span>
@@ -155,7 +163,11 @@ export default async function Dashboard() {
                       </div>
 
                       <div className="self-start lg:self-center">
-                        <DeviceActions subscriptionId={device.id} state={device.state} />
+                        <DeviceActions
+                          subscriptionId={device.id}
+                          state={device.state}
+                          pendingReason={device.pendingReason}
+                        />
                       </div>
                     </article>
                   );

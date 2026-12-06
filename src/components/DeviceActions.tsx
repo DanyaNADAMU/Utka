@@ -10,13 +10,16 @@ import { resumeDeviceAction, revokeDeviceAction } from '@/app/dash/actions';
  *
  * Revoking asks first because it is irreversible for that link: the client keeps
  * polling a token that now answers 404, and the user has to add the device again.
+ * Resuming is also the confirmation step for a paused or flagged device.
  */
 export default function DeviceActions({
   subscriptionId,
   state,
+  pendingReason,
 }: {
   subscriptionId: string;
   state: string;
+  pendingReason?: string | null;
 }) {
   const dict = useTranslation() as any;
   const router = useRouter();
@@ -46,13 +49,13 @@ export default function DeviceActions({
 
   return (
     <div className="flex items-center gap-2">
-      {state === 'SUSPENDED' && (
+      {(state === 'SUSPENDED' || pendingReason) && (
         <button
           onClick={() => run('resume')}
           disabled={loading}
           className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 disabled:opacity-60 transition-colors"
         >
-          {t.device_resume}
+          {pendingReason ? t.device_confirm : t.device_resume}
         </button>
       )}
       <button

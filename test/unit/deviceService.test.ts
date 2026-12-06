@@ -172,7 +172,32 @@ describe('suspend and resume', () => {
     );
     expect(db.subscription.update).toHaveBeenCalledWith({
       where: { id: 'sub-1' },
-      data: { state: 'ACTIVE', revokedAt: null },
+      data: expect.objectContaining({ state: 'ACTIVE', revokedAt: null }),
+    });
+  });
+
+  it('adopts the pending client identity on resume', async () => {
+    db.subscription.findUnique.mockResolvedValue({
+      id: 'sub-1',
+      userId: 'user-1',
+      state: 'SUSPENDED',
+      pendingUaFamily: 'clash',
+      pendingUaPlatform: 'windows',
+      pendingUaRawHash: 'abcd',
+      inbounds: [],
+    });
+
+    await resumeDevice('sub-1');
+
+    expect(db.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'sub-1' },
+      data: expect.objectContaining({
+        state: 'ACTIVE',
+        uaFamily: 'clash',
+        uaPlatform: 'windows',
+        pendingReason: null,
+        pendingUaFamily: null,
+      }),
     });
   });
 

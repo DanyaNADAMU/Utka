@@ -254,7 +254,30 @@ export async function resumeDevice(subscriptionId: string): Promise<DeviceResult
     }
   }
 
-  await db.subscription.update({ where: { id: subscriptionId }, data: { state: 'ACTIVE', revokedAt: null } });
+  // Resuming is also the confirmation: the user saw why the device was paused and
+  // said "yes, this is mine". Adopting the pending identity here is what makes the
+  // next fetch succeed instead of pausing the device again immediately.
+  const adoptIdentity = Boolean(sub.pendingUaFamily);
+
+  await db.subscription.update({
+    where: { id: subscriptionId },
+    data: {
+      state: 'ACTIVE',
+      revokedAt: null,
+      pendingReason: null,
+      pendingAt: null,
+      ...(adoptIdentity
+        ? {
+            uaFamily: sub.pendingUaFamily,
+            uaPlatform: sub.pendingUaPlatform,
+            uaRawHash: sub.pendingUaRawHash,
+            pendingUaFamily: null,
+            pendingUaPlatform: null,
+            pendingUaRawHash: null,
+          }
+        : {}),
+    },
+  });
   void notifyTokenCacheRefresh();
   return { ok: true, subscriptionId };
 }

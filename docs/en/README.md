@@ -25,6 +25,33 @@ The `utka` command-line utility provides zero-overhead administration directly f
 | `utka user add <name>` | Provision a new user with default client inbounds and print subscription link. |
 | `utka user get <name\|token>` | Show user details, copyable VLESS links, and an ASCII QR code in terminal. |
 | `utka user delete <name\|token>` | Remove user credentials from all nodes and delete database records. |
+| `utka device add [--label <name>]` | Enroll this machine through Authentik (RFC 8628 device code) and print its subscription link. |
+
+### Device model
+
+When `DEVICE_MODEL_ENABLED` is on, a subscription is created only by an explicit
+act: the "Add device" button in the dashboard, or `utka device add` on a server.
+Signing in alone no longer provisions anything.
+
+Each device carries its own link, shaped `https://<subscription-host>/<six-words>`,
+and its own state:
+
+| State | Meaning |
+|---|---|
+| `LEGACY` | Created before the device model. Behaves exactly as before. |
+| `ACTIVE` | Issued through SSO; serves the subscription and rotates its UUID per fetch. |
+| `SUSPENDED` | Paused by the owner or by a policy. The link answers 403 and can be resumed. |
+| `REVOKED` | Removed permanently. The link answers 404 like an unknown token. |
+
+Revoking a device removes every UUID from Xray, including rotations still pending
+expiry, so the old link cannot keep working. Suspending keeps the client
+configuration intact so "Resume" restores the same device.
+
+`UA_PIN_MODE` controls what happens when a link is fetched by a different client
+than the one it was pinned to: `off` ignores it, `alert` records a card in the
+dashboard, `enforce` pauses the device until the owner confirms. `MAX_CONCURRENT_IPS`
+does the same for the number of networks a device is seen from, with a grace period
+before any pause.
 
 ---
 

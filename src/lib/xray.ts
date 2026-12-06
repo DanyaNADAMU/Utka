@@ -257,6 +257,51 @@ export async function queryAllUserStats(grpcHost: string, reset: boolean = false
   });
 }
 
+export interface OnlineUserStat {
+  email: string;
+  ips: Array<{ ip: string; lastSeen: number }>;
+}
+
+/**
+ * Returns the online addresses per user email.
+ *
+ * Requires `statsUserOnline: true` in the node's policy level; without it Xray
+ * answers with traffic only and an empty address list, which the caller must treat
+ * as "no evidence", never as "zero devices".
+ */
+export async function queryUsersStats(grpcHost: string): Promise<OnlineUserStat[] | null> {
+  return new Promise((resolve) => {
+    try {
+      const { stats } = getClients(grpcHost);
+      stats.getUsersStats(
+        { include_traffic: false, reset: false },
+        getGrpcCallOptions(),
+        (err: Error, res: any) => {
+          if (err) {
+            invalidateClientCache(grpcHost);
+            return resolve(null);
+          }
+          if (!res || !res.users) return resolve([]);
+
+          resolve(
+            res.users.map((user: any) => ({
+              email: String(user.email ?? ''),
+              ips: (user.ips ?? []).map((entry: any) => ({
+                // `ip` may arrive as `address` depending on the proto build.
+                ip: String(entry.ip ?? entry.address ?? ''),
+                lastSeen: Number(entry.last_seen ?? entry.lastSeen ?? 0),
+              })),
+            }))
+          );
+        }
+      );
+    } catch {
+      invalidateClientCache(grpcHost);
+      resolve(null);
+    }
+  });
+}
+
 /**
  * Query Xray process system stats (including Uptime in seconds) via gRPC StatsService.
  */
