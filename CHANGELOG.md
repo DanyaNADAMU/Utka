@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Portal Device List (`src/app/dash/page.tsx`, `src/components/AddDeviceForm.tsx`, `src/components/DeviceActions.tsx`)**: users see their devices, add one, and revoke or resume it; every action re-checks ownership.
 
 ### Changed
-- **Login No Longer Provisions (`src/auth.ts`)**: signing in creates the account and syncs its role, nothing else. A working subscription for anyone who logged in also silently consumed a device slot.
+- **Login Provisions Only Without the Device Model (`src/auth.ts`)**: with `DEVICE_MODEL_ENABLED=true`, signing in creates the account and syncs its role, nothing else — a working subscription for anyone who logged in also silently consumed a device slot. With the flag off the previous auto-provisioning runs unchanged, so the switch is a real rollback.
 - **Admin Token Regeneration (`src/app/admin/users/actions.ts`)**: regenerating mints a six-word token, updates its lookup key and invalidates the delivery cache immediately.
 - **Manual Provisioning (`src/app/admin/users/actions.ts`, `src/cli/utka.ts`)**: creating an account by hand from the panel is refused while the device model is on, and `utka user add` requires `ALLOW_CLI_PROVISION=true` as a deliberate break-glass action.
 
