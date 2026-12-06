@@ -17,7 +17,7 @@ echo "[Utka] Preparing additive schema changes..."
 # existing value is NULL and NULLs never collide. Create exactly the index
 # Prisma would create, under the name it expects, so the push finds the
 # finished state instead of asking for a blanket waiver.
-prisma db execute --stdin <<'SQL' || true
+prisma db execute --schema prisma/schema.prisma --stdin <<'SQL' || true
 DO $$
 BEGIN
   IF to_regclass('"Subscription"') IS NOT NULL THEN
