@@ -141,7 +141,21 @@
       "webhook_token_desc": "Bearer token used to authorize outgoing webhook requests on NadamuAnalytics.",
       "service_tokens": "Service Authentication Tokens (Incoming)",
       "service_tokens_desc": "Tokens used by trusted services to access `/api/v1/export/subscriptions` and authorize outgoing webhooks.",
-      "save_button": "Save Settings"
+      "save_button": "Save Settings",
+      "devices_section": "Devices (SSO enrollment)",
+      "devices_section_desc": "Controls how new subscriptions are issued and how much of the device model is enforced.",
+      "device_model_enabled": "Device model enabled",
+      "device_model_enabled_desc": "When on, new subscriptions are created only by an explicit \"add device\" action (dashboard or CLI device flow), and login no longer provisions anything.",
+      "max_devices": "Devices per user",
+      "max_devices_desc": "Maximum number of active or paused devices one account may hold. 0 disables the limit.",
+      "ua_pin_mode": "Client pinning",
+      "ua_pin_mode_desc": "off: no checks. alert: record a mismatch without blocking. enforce: pause the device and ask the owner to confirm.",
+      "max_concurrent_ips": "Concurrent addresses per device",
+      "max_concurrent_ips_desc": "0 disables the check. Exceeding it notifies first; it never cuts an established session silently.",
+      "allow_cli_provision": "Allow CLI provisioning without SSO",
+      "allow_cli_provision_desc": "Break-glass only: lets `utka user add` create a subscription while the device model is on.",
+      "authentik_sync": "Revoke on Authentik deactivation",
+      "authentik_sync_desc": "When on, the core periodically revokes devices of accounts that were deactivated or moved to Guests. Requires an API token in the container environment."
     },
     "xray": {
       "title": "Current Xray Config",

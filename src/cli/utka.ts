@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import QRCode from 'qrcode';
+import os from 'os';
 import db from '@/lib/db';
 import {
   createUserService,
@@ -61,6 +62,8 @@ Minimalistic, modular Xray control suite (utka-core, utka-sub, utka-web, utka-cl
   \x1b[32muser delete <name|token>\x1b[0m     Remove user from Xray and delete from DB
   \x1b[32muser reset-traffic <name>\x1b[0m    Reset traffic usage counter for user
 
+  \x1b[32mdevice add [--label <name>]\x1b[0m Enroll this machine through SSO (device authorization grant)
+
   \x1b[32mnode list\x1b[0m                    List all configured Xray nodes
   \x1b[32mhelp\x1b[0m                         Show this help message
 
@@ -68,6 +71,8 @@ Minimalistic, modular Xray control suite (utka-core, utka-sub, utka-web, utka-cl
   --email <email>              Specify custom email address
   --sub-name <name>            Specify device or subscription name
   --no-qr                      Suppress terminal QR code output
+  --label <name>               Device name for the device add command
+  --api <url>                  Panel base URL for device add (default: $UTKA_API_URL)
 `);
 }
 
@@ -345,6 +350,41 @@ async function handleNodeList() {
   }
 }
 
+async function handleDeviceAdd(args: string[]) {
+  const { enrollDevice } = await import('@/cli/deviceFlow');
+
+  let api = process.env.UTKA_API_URL || '';
+  let label: string | undefined;
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--api' && args[i + 1]) {
+      api = args[i + 1];
+      i++;
+    } else if (args[i] === '--label' && args[i + 1]) {
+      label = args[i + 1];
+      i++;
+    }
+  }
+
+  if (!api) {
+    console.error(
+      '\x1b[31m✖ No panel URL.\x1b[0m Set UTKA_API_URL or pass --api https://dash.example.com'
+    );
+    process.exit(1);
+  }
+
+  if (!label) {
+    label = os.hostname();
+  }
+
+  console.log(`Enrolling \x1b[1m${label}\x1b[0m against ${api} ...`);
+  const result = await enrollDevice({ apiBase: api, label });
+
+  console.log('\n\x1b[32m✔ Device enrolled\x1b[0m');
+  console.log(`  • Subscription:  \x1b[36m${result.url}\x1b[0m`);
+  console.log('  • Management:    sign in to the dashboard to pause or revoke this device\n');
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -373,6 +413,16 @@ async function main() {
         } else {
           console.error(`Unknown user subcommand: ${subCmd}`);
           printHelp();
+        }
+        break;
+      }
+      case 'device': {
+        const subCmd = args[1];
+        if (subCmd === 'add') {
+          await handleDeviceAdd(args.slice(2));
+        } else {
+          console.error('Usage: utka device add [--label <name>] [--api <url>]');
+          process.exit(1);
         }
         break;
       }

@@ -114,6 +114,108 @@ export default async function SettingsPage() {
             </div>
           </div>
 
+          <div className="pt-6 border-t border-slate-800 space-y-4">
+            <div>
+              <h3 className="text-base font-semibold text-slate-200">{dict.admin.settings.devices_section}</h3>
+              <p className="text-xs text-slate-500 mt-1">{dict.admin.settings.devices_section_desc}</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="DEVICE_MODEL_ENABLED" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.device_model_enabled}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.device_model_enabled_desc}</p>
+                <select
+                  id="DEVICE_MODEL_ENABLED"
+                  name="DEVICE_MODEL_ENABLED"
+                  defaultValue={settings.DEVICE_MODEL_ENABLED}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                >
+                  <option value="false">false</option>
+                  <option value="true">true</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="MAX_DEVICES_PER_USER" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.max_devices}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.max_devices_desc}</p>
+                <input
+                  type="number"
+                  id="MAX_DEVICES_PER_USER"
+                  name="MAX_DEVICES_PER_USER"
+                  defaultValue={settings.MAX_DEVICES_PER_USER}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="UA_PIN_MODE" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.ua_pin_mode}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.ua_pin_mode_desc}</p>
+                <select
+                  id="UA_PIN_MODE"
+                  name="UA_PIN_MODE"
+                  defaultValue={settings.UA_PIN_MODE}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                >
+                  <option value="off">off</option>
+                  <option value="alert">alert</option>
+                  <option value="enforce">enforce</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="MAX_CONCURRENT_IPS" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.max_concurrent_ips}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.max_concurrent_ips_desc}</p>
+                <input
+                  type="number"
+                  id="MAX_CONCURRENT_IPS"
+                  name="MAX_CONCURRENT_IPS"
+                  defaultValue={settings.MAX_CONCURRENT_IPS}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="ALLOW_CLI_PROVISION" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.allow_cli_provision}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.allow_cli_provision_desc}</p>
+                <select
+                  id="ALLOW_CLI_PROVISION"
+                  name="ALLOW_CLI_PROVISION"
+                  defaultValue={settings.ALLOW_CLI_PROVISION}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                >
+                  <option value="false">false</option>
+                  <option value="true">true</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="AUTHENTIK_SYNC_ENABLED" className="block text-sm font-medium text-slate-300 mb-1">
+                  {dict.admin.settings.authentik_sync}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">{dict.admin.settings.authentik_sync_desc}</p>
+                <select
+                  id="AUTHENTIK_SYNC_ENABLED"
+                  name="AUTHENTIK_SYNC_ENABLED"
+                  defaultValue={settings.AUTHENTIK_SYNC_ENABLED}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+                >
+                  <option value="false">false</option>
+                  <option value="true">true</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <div className="pt-6 border-t border-slate-800 flex justify-end">
             <button 
               type="submit" 

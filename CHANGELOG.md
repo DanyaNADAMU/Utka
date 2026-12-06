@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Device Enrollment for Browserless Hosts (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`, `src/cli/deviceFlow.ts`)**: RFC 8628 device authorization against Authentik followed by a single enrollment call. The access token is verified and dropped; the machine keeps only an opaque Utka token, so no identity-provider credential ever lands in a proxy configuration.
+- **OIDC Validation (`src/lib/oidc.ts`)**: hand-rolled, fail-closed verification of `alg`, signature, `iss`, `aud`, `exp` and `nbf` against the provider's JWKS, with one forced key refresh for rotation.
+- **Device Settings Screen (`src/app/admin/settings/page.tsx`)**: the device model, per-user limit, pinning mode, concurrent-address limit, CLI escape hatch and the Authentik sweep are editable from the panel instead of only through SQL.
 - **Device Issuance (`src/lib/deviceService.ts`, `src/app/dash/actions.ts`)**: `createDevice` mints a six-word token, provisions the device's inbounds immediately and enforces `MAX_DEVICES_PER_USER`; `revokeDevice`, `suspendDevice` and `resumeDevice` remove or restore every UUID, including pending rotations, so a revoke does not leave a working credential behind.
 - **Device Delivery Path (`src/lib/deviceSubscriptionPath.ts`)**: ACTIVE subscriptions get their own path that never changes topology on a GET — inbounds are decided at issuance — while keeping UUID rotation per fetch.
 - **Clash Hand-off (`src/lib/rawPayloadCache.ts`, `src/sub.ts`)**: the payload is rendered once and parked under a one-shot id for the converter, so a Clash request no longer rotates UUIDs twice or records `127.0.0.1` as the device address.
