@@ -70,6 +70,7 @@ jobs:
       port: ${{ vars.PROD_PORT }}
       user: apps
       image: ${{ needs.build.outputs.image_ref }}
+      environment: production
     secrets:
       deploy_key: ${{ secrets.PROD_DEPLOY_KEY }}
       host_key: ${{ secrets.PROD_DEPLOY_HOST_KEY }}

@@ -136,6 +136,11 @@ jobs:
       port: ${{ vars.STAGING_PORT }}
       user: apps
       image: ${{ needs.build.outputs.image_ref }}
+      # The catalog requires the environment explicitly: it decides whether the
+      # run is recorded as a staging deployment (which the merge gate trusts) or
+      # a production one. Omitting it is a workflow-level startup failure.
+      environment: staging
+      evidence: true
     secrets:
       deploy_key: ${{ secrets.STAGING_DEPLOY_KEY }}
       host_key: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}

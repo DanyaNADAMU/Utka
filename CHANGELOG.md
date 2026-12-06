@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Deploy Workflow Inputs (`.github/workflows/build.yml`, `.github/workflows/release.yml`)**: the shared deploy workflow now requires an explicit `environment`, so both callers pass `staging` or `production`. Without it the whole run fails at startup with an invalid-workflow error and no job ever starts.
+
 ### Added
 - **Client Pinning (`src/lib/clientIdentity.ts`)**: a User-Agent is reduced to family and platform (version discarded) and compared with the identity pinned on the first fetch. `UA_PIN_MODE` chooses `off`, `alert` (record a dashboard card and a `device.pending` webhook) or `enforce` (pause the device until the owner confirms). Confirming on resume adopts the new identity.
 - **Concurrent-Address Limit (`src/lib/deviceSessions.ts`, `src/lib/ipLimitMonitor.ts`)**: `utka-core` reads Xray's online-address report (`GetUsersStats`), collapses IPv6 to /64, counts distinct addresses per device in a ten-minute window and notifies first. A device is paused only if the excess survives the grace period; a node that does not answer is never treated as "nobody online".
