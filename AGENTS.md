@@ -1,6 +1,15 @@
+---
+project: Utka
+ruleset: 2
+class: service
+staging: test
+production: glacier
+summary: Modular stealth proxy management suite on Xray-core (VLESS/Reality) with SSO-gated web panel, CLI and subscription delivery.
+---
+
 # Utka — Project Agent Rules
 
-This file documents Utka-specific architecture, domain boundaries, and development rules. Global standards live in `~/Projects/Agent/AGENTS.md` and apply unconditionally on top of this file.
+This file documents Utka-specific architecture, domain boundaries, and development rules.
 
 ## What This Project Is
 
@@ -8,9 +17,8 @@ Utka is a modular, stealth proxy management suite built on top of Xray-core with
 
 ## Non-Negotiables
 
-- **Global rules win**: Global directives from `~/Projects/Agent/AGENTS.md` apply across all environments (auth delegation via Authentik, exactly one break-glass admin, core → CLI → Web panel build order, secrets only in `Infra` vault, systemd over cron, ufw over raw iptables).
 - **Public repository invariant**: This repository is public and open source by default. Hardcoding private server IPs, personal domains, or infrastructure-specific secrets is strictly prohibited. All hosts, domains, ports, and credentials must be parameterized via environment variables and database settings with generic fallbacks.
-- **Tested to main, tagged to prod**: Every change must be validated on the `test` staging testbed on Berg prior to merging into `main`. Production deployments require a clean Git tree, active `main` branch, SemVer tag (`vMAJOR.MINOR.PATCH`), and an explicit release section in `CHANGELOG.md`.
+- **Delivery is a separate plane**: `utka-sub` serves subscriptions without depending on the web panel, and never calls Authentik on the request path. The control plane (`utka-web`, SSO) may be down without interrupting existing subscriptions.
 
 ## Architecture & Module Boundaries
 
