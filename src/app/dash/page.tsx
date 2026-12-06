@@ -2,6 +2,7 @@ import { auth } from "@/auth"
 import db from "@/lib/db"
 import { buildClientLink } from "@/lib/xray";
 import { getSettings } from "@/lib/settings";
+import { buildSubscriptionUrl } from "@/lib/subscriptionUrl";
 import { fetchTrafficState } from "@/lib/trafficClient";
 import { getDictionary } from "@/i18n/dictionaries";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -63,11 +64,7 @@ export default async function Dashboard() {
   }));
   
   const settings = await getSettings();
-  const subPath = settings.SUB_PATH.replace('[token]', sub.token);
-  // Ensure subPath starts with slash
-  const safeSubPath = subPath.startsWith('/') ? subPath : `/${subPath}`;
-  const authUrl = process.env.AUTH_URL || 'http://localhost:3000';
-  const subLink = `${authUrl}${safeSubPath}`;
+  const subLink = buildSubscriptionUrl(sub.token, settings.SUB_PATH);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-50 p-4 md:p-8 flex flex-col items-center selection:bg-emerald-500/30">

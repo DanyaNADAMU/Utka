@@ -21,7 +21,17 @@ model User {
 model Subscription {
   id          String      @id @default(uuid())
   token       String      @unique @default(uuid()) // URL token (e.g., /api/sub/<token>)
+  tokenKey    String?     @unique // Normalised lookup key for word tokens; null for legacy rows
   name        String?     // E.g., "iPhone"
+  state       String      @default("LEGACY") // LEGACY | ACTIVE | SUSPENDED | REVOKED
+  deviceLabel String?
+  createdVia  String?     // WEB | CLI | LEGACY
+  uaFamily    String?
+  uaPlatform  String?
+  uaRawHash   String?
+  lastSeenIp  String?
+  lastSeenAt  DateTime?
+  revokedAt   DateTime?
   userId      String
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   nodeId      String
@@ -35,6 +45,8 @@ model Subscription {
   uuidHistory        UuidHistory[]
   uuidTrafficLogs    UuidTrafficLog[]
   uuidTrafficHistory UuidTrafficHistory[]
+
+  @@index([state])
 }
 
 model SubscriptionInbound {

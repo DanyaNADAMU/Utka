@@ -12,6 +12,9 @@ vi.mock('@/lib/db', () => ({
       findUnique: vi.fn().mockResolvedValue(null),
     },
     subscription: {
+      // The router resolves word tokens by normalised key first and only then
+      // falls back to the legacy exact-token column.
+      findFirst: vi.fn().mockResolvedValue(null),
       findUnique: vi.fn().mockResolvedValue(null),
     },
     node: {

@@ -6,6 +6,16 @@ export const DEFAULT_SETTINGS = {
   WEBHOOK_URL: process.env.WEBHOOK_URL || (process.env.NADAMU_ANALYTICS_URL ? `${process.env.NADAMU_ANALYTICS_URL.replace(/\/+$/, '')}/api/v1/subscriptions/webhook` : 'https://example.com/api/v1/subscriptions/webhook'),
   WEBHOOK_TOKEN: process.env.WEBHOOK_TOKEN || process.env.NADAMU_ANALYTICS_TOKEN || '',
   SERVICE_TOKENS: process.env.SERVICE_TOKENS || process.env.API_SERVICE_TOKEN || '',
+  // SSO-gated device enrollment. Off by default: existing subscriptions and the
+  // auto-provisioning behaviour must not change until the operator turns it on.
+  DEVICE_MODEL_ENABLED: 'false',
+  MAX_DEVICES_PER_USER: '5',
+  // off | alert | enforce — see src/lib/clientIdentity.ts (alert only logs).
+  UA_PIN_MODE: 'off',
+  // 0 disables the concurrent-IP limit entirely.
+  MAX_CONCURRENT_IPS: '0',
+  // Legacy-only escape hatch: allow `utka user add` to provision without SSO.
+  ALLOW_CLI_PROVISION: 'false',
 } as const;
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS | string;

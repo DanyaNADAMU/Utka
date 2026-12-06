@@ -1,80 +1,68 @@
-import crypto from 'crypto';
 import db from '@/lib/db';
-import { addVlessUser, getClientInboundTags, getXrayInboundTags, buildClientLink } from '@/lib/xray';
 import { getSettings } from '@/lib/settings';
+import { subTokenLookupKeys } from '@/lib/subToken';
+import { legacySubscriptionPath } from '@/lib/legacySubscriptionPath';
+import type {
+  ProcessSubOptions,
+  ProcessSubResult,
+  SubscriptionWithRelations,
+} from '@/lib/subscriptionTypes';
 
-async function getNodeInboundTags(node: any, masterTags: string[]): Promise<string[]> {
-  if (node.inboundSettings) {
-    try {
-      const parsed = JSON.parse(node.inboundSettings);
-      const customTags = Object.keys(parsed);
-      if (customTags.length > 0) {
-        return customTags;
-      }
-    } catch {
-      // fallback
-    }
-  }
-  const isStaticNode = !node.apiHost || node.apiHost === 'static' || node.apiHost === 'none';
-  if (node.apiHost && !isStaticNode) {
-    const remoteTags = await getXrayInboundTags(node.apiHost);
-    if (remoteTags.length > 0) {
-      return remoteTags;
-    }
-  }
-  return masterTags;
+export type { ProcessSubOptions, ProcessSubResult } from '@/lib/subscriptionTypes';
+
+/**
+ * Legacy subscription tokens are UUIDv4 by construction: the column default and
+ * `regenerateTokenAction` both mint them. A word token normalises to letters
+ * only, so the two shapes do not collide in practice — but "in practice" is not
+ * a guarantee, and skipping the normalised lookup for UUID-shaped input makes it
+ * one.
+ */
+const LEGACY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LEGACY_UUID_COMPACT = /^[0-9a-f]{32}$/i;
+
+function isLegacyTokenShape(token: string): boolean {
+  return LEGACY_UUID.test(token) || LEGACY_UUID_COMPACT.test(token);
 }
 
-function getInboundOverride(node: any, tag: string) {
-  if (!node || !node.inboundSettings) return undefined;
-  try {
-    const settingsObj = JSON.parse(node.inboundSettings);
-    return settingsObj[tag];
-  } catch {
-    return undefined;
-  }
-}
-
-export interface ProcessSubOptions {
-  url: string;
-  slug: string[];
-  headers: Record<string, string | string[] | undefined>;
-  clientIp?: string;
-}
-
-export interface ProcessSubResult {
-  status: number;
-  headers: Record<string, string>;
-  body: string;
-}
-
-export async function processSubscription(options: ProcessSubOptions): Promise<ProcessSubResult> {
-  const { url, slug, headers, clientIp = 'unknown' } = options;
-
-  const headerGet = (name: string): string => {
-    const val = headers[name.toLowerCase()] ?? headers[name];
-    if (Array.isArray(val)) return val[0] || '';
-    return val || '';
+function notFound(): ProcessSubResult {
+  return {
+    status: 404,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ error: 'Not found' }),
   };
+}
 
-  const userAgent = headerGet('user-agent') || 'unknown';
-  console.log(`[DEBUG ROUTE] URL: ${url} | Slug: ${JSON.stringify(slug)} | User-Agent: ${userAgent}`);
-
-  if (!slug || slug.length === 0) {
-    return {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Not found' })
-    };
+/**
+ * Strips the credential out of a URL before it reaches a log line.
+ *
+ * Access logs and debug logs outlive incidents and get pasted into chats; a
+ * working subscription token in one of them is a credential leak with no expiry.
+ */
+function redactPath(url: string): string {
+  try {
+    const segments = new URL(url, 'http://localhost').pathname.split('/').filter(Boolean);
+    if (segments.length === 0) return '/';
+    const named = segments.slice(0, -1);
+    const last = segments[segments.length - 1] ?? '';
+    return `/${[...named, `<token:${last.length}>`].join('/')}`;
+  } catch {
+    return '<unparsable url>';
   }
+}
 
-  // 1. Fetch dynamic settings
-  const settings = await getSettings();
+/**
+ * Extracts the token from the request path.
+ *
+ * Deliberately identical to the pre-device-model behaviour: `SUB_PATH` is
+ * honoured first, then the `/s/`, `/sub/` and `/api/sub/` conventions, and a
+ * `.yaml`/`.yml` suffix is stripped. Changing this would break links already
+ * installed in clients.
+ */
+function resolveToken(slug: string[], settings: Record<string, string>): string | null {
   const subPathParts = (settings.SUB_PATH || '/[token]').split('/').filter(Boolean);
 
   let token: string | null = null;
 
-  // 2. Try matching configured SUB_PATH
   if (slug.length === subPathParts.length) {
     let matches = true;
     for (let i = 0; i < subPathParts.length; i++) {
@@ -88,8 +76,6 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     if (!matches) token = null;
   }
 
-  // 3. Fallback: allow standard subscription route conventions:
-  // /<token> (length 1) or /s/<token> or /sub/<token> (length 2) or /api/sub/<token> (length 3)
   if (!token) {
     if (slug.length === 1) {
       token = slug[0];
@@ -108,384 +94,98 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     }
   }
 
-  if (!token) {
-    return {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Not found' })
-    };
+  return token;
+}
+
+const SUBSCRIPTION_INCLUDE = { user: true, inbounds: { include: { node: true } } } as const;
+
+/**
+ * Finds a subscription by whatever the client actually sent.
+ *
+ * The normalised key is tried first so separator variants, case changes and
+ * look-alike alphabets all resolve to the same row; the legacy exact-token
+ * column is the fallback and stays untouched for UUID tokens.
+ */
+async function findSubscription(token: string): Promise<SubscriptionWithRelations | null> {
+  if (!isLegacyTokenShape(token)) {
+    const keys = subTokenLookupKeys(token);
+    if (keys.length > 0) {
+      const byKey = await db.subscription.findFirst({
+        where: { tokenKey: { in: keys } },
+        include: SUBSCRIPTION_INCLUDE,
+      });
+      if (byKey) return byKey;
+    }
   }
 
-  const sub = await db.subscription.findUnique({
-    where: { token },
-    include: { user: true, inbounds: { include: { node: true } } }
-  });
+  return db.subscription.findUnique({ where: { token }, include: SUBSCRIPTION_INCLUDE });
+}
+
+/**
+ * Routes a subscription request to the delivery path that owns its row.
+ *
+ * The decision comes from the database row, never from the shape of the token:
+ * a legacy row always executes the untouched legacy path, so no new check can
+ * reach an already-installed client.
+ */
+export async function processSubscription(options: ProcessSubOptions): Promise<ProcessSubResult> {
+  const { url, slug, headers, clientIp = 'unknown' } = options;
+
+  const headerGet = (name: string): string => {
+    const val = headers[name.toLowerCase()] ?? headers[name];
+    if (Array.isArray(val)) return val[0] || '';
+    return val || '';
+  };
+
+  const userAgent = headerGet('user-agent') || 'unknown';
+  console.log(`[DEBUG ROUTE] ${redactPath(url)} | Slug: ${slug.length} segment(s) | User-Agent: ${userAgent}`);
+
+  if (!slug || slug.length === 0) {
+    return notFound();
+  }
+
+  const settings = await getSettings();
+  const token = resolveToken(slug, settings);
+
+  if (!token) {
+    return notFound();
+  }
+
+  const sub = await findSubscription(token);
 
   if (!sub) {
-    return {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Not found' })
-    };
+    return notFound();
   }
 
-  const profileName = sub.name || 'Utka';
-  const isAdmin = sub.user?.role === 'ADMIN';
+  switch (sub.state) {
+    case 'LEGACY':
+    case undefined:
+    case null:
+      return legacySubscriptionPath({ ...options, clientIp, settings, sub });
 
-  // Active tags and active nodes sync
-  const activeInboundTags = await getClientInboundTags();
-  const activeNodes = await db.node.findMany({ where: { isActive: true } });
-  const activeNodeMap = new Map(activeNodes.map(n => [n.id, n]));
+    case 'SUSPENDED':
+      // The token is valid, so telling the holder that the device is paused
+      // leaks nothing; a bare 404 here would look like a broken link.
+      return {
+        status: 403,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body:
+          'This device is paused. Confirm it in the Utka dashboard to resume access.\n',
+      };
 
-  // Cache node inbound tags
-  const nodeTagsCache = new Map<string, string[]>();
-  for (const node of activeNodes) {
-    const tags = await getNodeInboundTags(node, activeInboundTags);
-    nodeTagsCache.set(node.id, tags);
+    case 'REVOKED':
+      // Identical to an unknown token on purpose: no oracle for stale links.
+      return notFound();
+
+    case 'ACTIVE':
+      // Phase 1 lands the device path. Until it exists, an ACTIVE row must fail
+      // loudly instead of being served by the legacy path, which would bypass
+      // every device check.
+      console.error(`[Sub] ACTIVE subscription ${sub.id} has no delivery path yet`);
+      return notFound();
+
+    default:
+      console.error(`[Sub] Subscription ${sub.id} has unknown state ${JSON.stringify(sub.state)}`);
+      return notFound();
   }
-
-  // 1. Create missing inbounds for active nodes
-  const inboundsToCreate = [];
-  if (isAdmin) {
-    for (const node of activeNodes) {
-      const isStaticNode = !node.apiHost || node.apiHost === 'static' || node.apiHost === 'none';
-      const nodeTags = nodeTagsCache.get(node.id) || activeInboundTags;
-      for (const tag of nodeTags) {
-        const exists = sub.inbounds.find((i: any) => i.inboundTag === tag && i.nodeId === node.id);
-        if (!exists) {
-          inboundsToCreate.push({
-            subscriptionId: sub.id,
-            nodeId: node.id,
-            inboundTag: tag,
-            xrayUuid: (isStaticNode && node.adminUuid) ? node.adminUuid : crypto.randomUUID()
-          });
-        }
-      }
-    }
-  } else {
-    // Non-admin users: ensure default client inbounds on Master node (Frankfurt and Moscow)
-    // Only auto-create if user currently has NO inbounds configured at all
-    const masterNode = activeNodes.find(n => n.isMaster) || activeNodes[0];
-    if (masterNode && sub.inbounds.length === 0) {
-      const defaultClientTags = ['vless-frankfurt', 'vless-in'];
-      for (const tag of defaultClientTags) {
-        inboundsToCreate.push({
-          subscriptionId: sub.id,
-          nodeId: masterNode.id,
-          inboundTag: tag,
-          xrayUuid: crypto.randomUUID()
-        });
-      }
-    }
-  }
-
-  if (inboundsToCreate.length > 0) {
-    await db.subscriptionInbound.createMany({
-      data: inboundsToCreate
-    });
-  }
-
-  // 2. Refetch subscription with fresh inbounds
-  const currentSub = await db.subscription.findUnique({
-    where: { id: sub.id },
-    include: { user: true, inbounds: { include: { node: true } } }
-  });
-
-  if (!currentSub) {
-    return {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Not found' })
-    };
-  }
-
-  // 3. Clean up stale inbounds that no longer exist on active nodes
-  const staleInboundIds: string[] = [];
-  for (const inbound of currentSub.inbounds) {
-    if (!inbound.node || !inbound.node.isActive || !activeNodeMap.has(inbound.nodeId)) {
-      staleInboundIds.push(inbound.id);
-      continue;
-    }
-    const validTags = nodeTagsCache.get(inbound.nodeId) || activeInboundTags;
-    if (validTags.length > 0 && !validTags.includes(inbound.inboundTag)) {
-      staleInboundIds.push(inbound.id);
-    }
-  }
-
-  if (staleInboundIds.length > 0) {
-    await db.subscriptionInbound.deleteMany({
-      where: { id: { in: staleInboundIds } }
-    });
-  }
-
-  // 4. Refetch cleaned subscription
-  const updatedSub = await db.subscription.findUnique({
-    where: { id: sub.id },
-    include: { user: true, inbounds: { include: { node: true } } }
-  });
-
-  if (!updatedSub) {
-    return {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Not found' })
-    };
-  }
-
-  // Detect browser request vs raw request
-  const parsedUrl = new URL(url, 'http://localhost');
-  const acceptHeader = headerGet('accept');
-  const isRawRequest = parsedUrl.searchParams.get('raw') === 'true';
-  const isYamlRequest = url.endsWith('.yaml') || url.endsWith('.yml');
-
-  const lowerUA = userAgent.toLowerCase();
-  const isVpnClientUA =
-    lowerUA.includes('clash') ||
-    lowerUA.includes('hiddify') ||
-    lowerUA.includes('shadowrocket') ||
-    lowerUA.includes('v2ray') ||
-    lowerUA.includes('sing-box') ||
-    lowerUA.includes('stash') ||
-    lowerUA.includes('quantumult') ||
-    lowerUA.includes('subconverter') ||
-    lowerUA.includes('nekobox') ||
-    lowerUA.includes('streisand') ||
-    lowerUA.includes('curl') ||
-    lowerUA.includes('wget');
-
-  const isBrowserRequest = acceptHeader.includes('text/html') && !isRawRequest && !isYamlRequest && !isVpnClientUA;
-
-  // --- Browser HTML Page ---
-  if (isBrowserRequest) {
-    const { renderSubscriptionHtml, generateQrSvg } = await import('@/lib/subPageTemplate');
-
-    const trafficLogs = await db.trafficLog.aggregate({
-      where: { subscriptionId: updatedSub.id },
-      _sum: { up: true, down: true }
-    });
-    const trafficUp = trafficLogs._sum.up || BigInt(0);
-    const trafficDown = trafficLogs._sum.down || BigInt(0);
-    const trafficTotal = trafficUp + trafficDown;
-
-    const host = headerGet('host') || process.env.BASE_DOMAIN?.replace(/^https?:\/\//, '') || 'localhost';
-    const protocol = headerGet('x-forwarded-proto') || 'https';
-    const subUrl = `${protocol}://${host}/${slug.join('/')}`;
-    const subQrSvg = await generateQrSvg(subUrl);
-
-    const nodeLinks = [];
-
-    for (const inbound of updatedSub.inbounds) {
-      if (!inbound.node || !inbound.node.isActive) continue;
-
-      const vlessLink = await buildClientLink(
-        inbound.inboundTag,
-        inbound.xrayUuid,
-        `${updatedSub.name || 'Utka'} - ${inbound.node.name}`,
-        inbound.node.address,
-        inbound.node.port,
-        {
-          sni: inbound.node.realityServerName,
-          pbk: inbound.node.realityPubKey,
-          sid: inbound.node.realityShortId
-        },
-        getInboundOverride(inbound.node, inbound.inboundTag)
-      );
-
-      const qrSvg = await generateQrSvg(vlessLink);
-
-      nodeLinks.push({
-        nodeName: inbound.node.name,
-        address: inbound.node.address,
-        port: inbound.node.port,
-        inboundTag: inbound.inboundTag,
-        vlessLink,
-        qrSvg
-      });
-    }
-
-    const htmlContent = renderSubscriptionHtml({
-      subName: updatedSub.name || 'Utka',
-      userName: updatedSub.user?.name || updatedSub.user?.email || 'Пользователь',
-      subUrl,
-      subQrSvg,
-      trafficUp,
-      trafficDown,
-      trafficTotal,
-      lastFetched: updatedSub.lastFetched,
-      createdAt: updatedSub.createdAt,
-      nodeLinks
-    });
-
-    return {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store, max-age=0'
-      },
-      body: htmlContent
-    };
-  }
-
-  // --- Subconverter Proxy Request ---
-  if (!isRawRequest) {
-    const forceClash = url.includes('.yaml') || url.includes('.yml');
-    const target = forceClash ? 'clash' : 'auto';
-
-    const subInternalUrl = process.env.SUB_INTERNAL_URL || process.env.SUB_URL || 'http://nadamudash-sub:8008';
-    const subconverterUrl = process.env.SUBCONVERTER_URL || 'http://subconverter:25500';
-    const internalUrl = `${subInternalUrl}/${slug.join('/')}?raw=true`;
-    const configUrl = `${subInternalUrl}/api/config.ini`;
-    const filenameParam = encodeURIComponent(profileName);
-    const subUrl = `${subconverterUrl}/sub?target=${target}&url=${encodeURIComponent(internalUrl)}&config=${encodeURIComponent(configUrl)}&filename=${filenameParam}`;
-
-    try {
-      const subRes = await fetch(subUrl, {
-        headers: { 'User-Agent': userAgent }
-      });
-
-      if (subRes.ok) {
-        let subText = await subRes.text();
-        // Fix random fingerprint to chrome
-        subText = subText.replace(/client-fingerprint: random/g, 'client-fingerprint: chrome');
-
-        const contentType = subRes.headers.get('content-type') || 'text/plain; charset=utf-8';
-        const ext = forceClash ? '.yaml' : '';
-        const encodedName = encodeURIComponent(profileName);
-
-        return {
-          status: 200,
-          headers: {
-            'Content-Type': contentType,
-            'profile-title': profileName,
-            'Content-Disposition': `attachment; filename="${encodedName}${ext}"; filename*=utf-8''${encodedName}${ext}`
-          },
-          body: subText
-        };
-      }
-    } catch (e) {
-      console.error('[SUBCONVERTER ERROR]', e);
-      // Fallback to generating raw base64 below
-    }
-  }
-
-  // --- Generate Raw Base64 Subscription ---
-  console.log(`[VALID SUB REQUEST] Client IP: ${clientIp} | User-Agent: ${userAgent}`);
-
-  const links: string[] = [];
-  const expireMinutes = Number(settings.OLD_UUID_EXPIRE_MINUTES) || 2031;
-  const expiresAt = new Date(Date.now() + expireMinutes * 60 * 1000);
-
-  // 1. Generate proxy link(s) for Master server if not configured as a node in DB
-  const masterApiHost = process.env.XRAY_API_URL || 'unix:///app/xray/api.sock';
-  const hasLocalMasterInDb = activeNodes.some(
-    (n: any) =>
-      n.apiHost === 'unix:///app/xray/api.sock' ||
-      n.apiHost === 'xray:7999' ||
-      n.address === '127.0.0.1' ||
-      n.address === 'localhost' ||
-      n.apiHost === masterApiHost
-  );
-
-  if (!hasLocalMasterInDb) {
-    const masterAddress =
-      process.env.XRAY_SERVER_DOMAIN_OR_IP ||
-      process.env.XRAY_SERVER_DOMAIN ||
-      (headerGet('host') ? headerGet('host').split(':')[0] : '127.0.0.1');
-
-    for (const tag of activeInboundTags) {
-      const masterUuid = crypto.randomUUID();
-      const masterEmail = `${updatedSub.id}_master_${tag}_${masterUuid}`;
-      await addVlessUser('unix:///app/xray/api.sock', tag, masterEmail, masterUuid);
-
-      const masterLink = await buildClientLink(
-        tag,
-        masterUuid,
-        `${updatedSub.name || 'Utka'} - Master`,
-        masterAddress,
-        443
-      );
-      links.push(masterLink);
-    }
-  }
-
-  // 2. Generate proxy link(s) for active Nodes
-  for (const inbound of updatedSub.inbounds) {
-    if (!inbound.node || !inbound.node.isActive) continue;
-
-    const isStaticNode = !inbound.node.apiHost || inbound.node.apiHost === 'static' || inbound.node.apiHost === 'none';
-    let currentUuid = inbound.xrayUuid;
-
-    if (!isStaticNode) {
-      const newUuid = crypto.randomUUID();
-      const oldUuid = inbound.xrayUuid;
-      const newXrayEmail = `${updatedSub.id}_${inbound.inboundTag}_${newUuid}`;
-      const oldXrayEmail = `${updatedSub.id}_${inbound.inboundTag}_${oldUuid}`;
-
-      // Add old UUID to ExpiringUuid
-      await db.expiringUuid.create({
-        data: {
-          subscriptionId: updatedSub.id,
-          xrayUuid: oldUuid,
-          xrayEmail: oldXrayEmail,
-          inboundTag: inbound.inboundTag,
-          nodeId: inbound.nodeId,
-          expiresAt: expiresAt
-        }
-      });
-
-      // Add new UUID to UuidHistory
-      await db.uuidHistory.create({
-        data: {
-          subscriptionId: updatedSub.id,
-          inboundTag: inbound.inboundTag,
-          xrayUuid: newUuid,
-          nodeId: inbound.nodeId
-        }
-      });
-
-      // Update new UUID in SubscriptionInbound
-      await db.subscriptionInbound.update({
-        where: { id: inbound.id },
-        data: { xrayUuid: newUuid }
-      });
-
-      // Add new UUID to Xray (on the specific node)
-      await addVlessUser(inbound.node.apiHost, inbound.inboundTag, newXrayEmail, newUuid);
-      currentUuid = newUuid;
-    }
-
-    const vlessLink = await buildClientLink(
-      inbound.inboundTag,
-      currentUuid,
-      `${updatedSub.name || 'Utka'} - ${inbound.node.name}`,
-      inbound.node.address,
-      inbound.node.port,
-      {
-        sni: inbound.node.realityServerName,
-        pbk: inbound.node.realityPubKey,
-        sid: inbound.node.realityShortId
-      },
-      getInboundOverride(inbound.node, inbound.inboundTag)
-    );
-    links.push(vlessLink);
-  }
-
-  // Update subscription fetch time
-  await db.subscription.update({
-    where: { id: updatedSub.id },
-    data: { lastFetched: new Date() }
-  });
-
-  const base64Link = Buffer.from(links.join('\n')).toString('base64');
-
-  return {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'profile-title': profileName,
-      'profile-update-interval': '24',
-      'Content-Disposition': `attachment; filename="${encodeURIComponent(profileName)}"; filename*=utf-8''${encodeURIComponent(profileName)}`
-    },
-    body: base64Link
-  };
 }

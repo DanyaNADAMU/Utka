@@ -534,8 +534,16 @@ export async function syncNodeUsers(
       return { total: 0, success: 0 };
     }
 
+    // Only subscriptions that are allowed to exist in the data plane.
+    //
+    // Without this filter the reconciler re-adds every REVOKED and SUSPENDED
+    // user on its next pass, which silently undoes a revoke and turns a UA-pin
+    // suspension into a cosmetic label.
     const inbounds = await database.subscriptionInbound.findMany({
-      where: { nodeId: node.id }
+      where: {
+        nodeId: node.id,
+        subscription: { state: { in: ['ACTIVE', 'LEGACY'] } },
+      },
     });
 
     const expiring = await database.expiringUuid.findMany({

@@ -7,6 +7,7 @@ import {
   syncNodeUsers,
   buildClientLink,
 } from '@/lib/xray';
+import { buildSubscriptionUrl } from '@/lib/subscriptionUrl';
 
 export interface CreateUserParams {
   name?: string;
@@ -249,8 +250,7 @@ export async function getUserDetailsService(identifier: string) {
     }
   }
 
-  const baseDomain = process.env.BASE_DOMAIN || process.env.AUTH_URL || 'http://localhost:3000';
-  const subUrl = `${baseDomain}/s/${sub.token}`;
+  const subUrl = buildSubscriptionUrl(sub.token, '/s/[token]');
 
   return {
     user: sub.user,

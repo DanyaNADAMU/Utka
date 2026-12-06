@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Subscription Token Primitives (`src/lib/subToken.ts`, `src/lib/bip39English.ts`, `scripts/gen-bip39-wordlist.sh`)**: Six-word BIP39 tokens with a normalised lookup key, separator/case/look-alike folding and four-letter-prefix abbreviation expansion. The wordlist is vendored and pinned by SHA-256 so the token space cannot change silently.
+- **Device State Columns (`prisma/schema.prisma`)**: `Subscription` gained `tokenKey` (unique, null for legacy rows), `state` (default `LEGACY`), `deviceLabel`, `createdVia`, UA/last-seen audit fields and `revokedAt`, plus an index on `state`.
+- **Device Model Settings (`src/lib/settings.ts`)**: `DEVICE_MODEL_ENABLED`, `MAX_DEVICES_PER_USER`, `UA_PIN_MODE`, `MAX_CONCURRENT_IPS` and `ALLOW_CLI_PROVISION`, all defaulting to today's behaviour.
+
+### Changed
+- **Subscription Routing (`src/lib/subscriptionHandler.ts`, `src/lib/legacySubscriptionPath.ts`)**: `processSubscription` now only resolves the token, loads the row and dispatches on `Subscription.state`. The previous implementation moved verbatim into `legacySubscriptionPath`, so every existing subscription still executes exactly the old code — including UUID rotation and inbound provisioning — while new states cannot reach it.
+- **Subscription Link Origin (`src/lib/subscriptionUrl.ts`)**: Panel and admin links are built from `SUB_BASE_URL`, falling back to `BASE_DOMAIN` and then `AUTH_URL`, instead of always using the panel origin. This is what lets the web panel live on `dash.` while subscriptions stay on the apex domain.
+- **Log Hygiene (`src/lib/subscriptionHandler.ts`)**: The per-request debug line no longer prints the subscription URL, which embedded a working credential in logs.
+
+### Fixed
+- **Revoked Users Resurrected by Reconciliation (`src/lib/xray.ts`)**: `syncNodeUsers` now filters on `subscription.state in ('ACTIVE', 'LEGACY')`. Previously it loaded every inbound row, so the 60-second reconciler re-added revoked and suspended users to Xray and silently undid their removal.
+
 ## [v1.3.2] - 2026-12-01
 
 ### Added
