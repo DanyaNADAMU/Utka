@@ -9,16 +9,45 @@ set -e
 # Ignore SIGHUP so terminal disconnects or conmon socket events do not terminate PID 1
 trap '' HUP
 
-echo "[Utka] Syncing PostgreSQL database schema..."
-prisma db push --skip-generate
+if [ "${UTKA_DB_PUSH_ONLY:-false}" = "true" ]; then
+    echo "[Utka] Syncing PostgreSQL database schema..."
+    exec prisma db push --skip-generate
+fi
+
+if [ "${UTKA_SKIP_DB_PUSH:-false}" != "true" ]; then
+    echo "[Utka] Syncing PostgreSQL database schema..."
+    prisma db push --skip-generate
+fi
 
 ENABLE_CORE="${UTKA_ENABLE_CORE:-${ENABLE_WORKER:-true}}"
 ENABLE_SUB="${UTKA_ENABLE_SUB:-${ENABLE_SUB:-true}}"
 ENABLE_WEB="${UTKA_ENABLE_WEB:-${ENABLE_UI:-false}}"
 
-if [ "$ENABLE_CORE" != "true" ] && [ "$ENABLE_SUB" != "true" ] && [ "$ENABLE_WEB" != "true" ]; then
+ENABLED_COUNT=0
+[ "$ENABLE_CORE" = "true" ] && ENABLED_COUNT=$((ENABLED_COUNT + 1))
+[ "$ENABLE_SUB" = "true" ] && ENABLED_COUNT=$((ENABLED_COUNT + 1))
+[ "$ENABLE_WEB" = "true" ] && ENABLED_COUNT=$((ENABLED_COUNT + 1))
+
+if [ "$ENABLED_COUNT" -eq 0 ]; then
     echo "[Utka] Error: No components enabled. At least one of CORE, SUB, or WEB must be enabled."
     exit 1
+fi
+
+if [ "$ENABLED_COUNT" -eq 1 ]; then
+    if [ "$ENABLE_CORE" = "true" ]; then
+        echo "[Utka] Starting utka-core (background stats & sync engine)..."
+        if [ -f /app/core.js ]; then
+            exec node /app/core.js
+        else
+            exec node /app/worker.js
+        fi
+    elif [ "$ENABLE_SUB" = "true" ]; then
+        echo "[Utka] Starting utka-sub (subscription delivery engine on port 8008)..."
+        exec node /app/sub.js
+    else
+        echo "[Utka] Starting utka-web (administrative UI on port 3000)..."
+        exec node /app/server.js
+    fi
 fi
 
 CHILD_PIDS=""

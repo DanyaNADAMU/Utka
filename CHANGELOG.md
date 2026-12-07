@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Split-Container Fast Boot & Pre-Restart Schema Sync (`entrypoint.sh`, `scripts/deploy-utka.sh`)**: Added `UTKA_DB_PUSH_ONLY=true` and `UTKA_SKIP_DB_PUSH=true` plus single-component `exec` PID 1 startup in `entrypoint.sh`, and updated `scripts/deploy-utka.sh` to support both unified (`utka.service`) and split (`utka-core.service`, `utka-sub.service`, `utka-web.service`) Quadlet units while running `prisma db push` once before restarting services.
+
 ## [v1.3.1] - 2026-11-27
 
 ### Added
