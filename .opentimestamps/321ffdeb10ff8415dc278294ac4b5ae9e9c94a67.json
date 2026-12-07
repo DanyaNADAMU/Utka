@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "source_commit": "321ffdeb10ff8415dc278294ac4b5ae9e9c94a67",
+  "git_object_format": "sha1",
+  "payload_format": "git-commit-id-v1",
+  "submitted_at": "2026-12-07T15:32:14Z",
+  "proof": "321ffdeb10ff8415dc278294ac4b5ae9e9c94a67.ots",
+  "source_ref": "refs/heads/wip/QTHE2P-utka-split",
+  "triggers": [
+    "max_age"
+  ]
+}
