@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "source_commit": "340b200055e25a61528d72f37704279f80e0b677",
+  "git_object_format": "sha1",
+  "payload_format": "git-commit-id-v1",
+  "submitted_at": "2026-12-08T11:01:57Z",
+  "proof": "340b200055e25a61528d72f37704279f80e0b677.ots",
+  "source_ref": "refs/heads/main",
+  "triggers": [
+    "max_age"
+  ]
+}
