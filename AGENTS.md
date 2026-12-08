@@ -1,3 +1,12 @@
+---
+project: Utka
+ruleset: 2
+class: service
+staging: test
+production: glacier
+summary: Modular stealth proxy suite on Xray-core — VLESS/WebSocket and XTLS-Reality nodes, subscriptions, usage accounting.
+---
+
 # Utka — Project Agent Rules
 
 This file documents Utka-specific architecture, domain boundaries, and development rules. Global standards live in `~/Projects/Agent/AGENTS.md` and apply unconditionally on top of this file.
