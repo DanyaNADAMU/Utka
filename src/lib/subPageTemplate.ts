@@ -81,6 +81,8 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       })
     : 'Никогда';
 
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || '').replace(/\/+$/, '');
+  const cookiePath = basePath || '/';
   const safeJsSubUrl = escapeJs(subUrl);
   const safeHtmlSubUrl = escapeHtml(subUrl);
 
@@ -767,7 +769,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
             <!-- Hiddify -->
             <a href="${escapeHtml(hiddifyUrl)}" class="app-btn">
               <div class="app-info">
-                <img src="/icons/hiddify.png" alt="Hiddify" class="app-icon-img">
+                <img src="${basePath}/icons/hiddify.png" alt="Hiddify" class="app-icon-img">
                 <div>
                   <div>Hiddify</div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Multi-platform</div>
@@ -779,7 +781,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
             <!-- Clash -->
             <a href="${escapeHtml(clashUrl)}" class="app-btn">
               <div class="app-info">
-                <img src="/icons/clash.png" alt="Clash" class="app-icon-img">
+                <img src="${basePath}/icons/clash.png" alt="Clash" class="app-icon-img">
                 <div>
                   <div>Clash</div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Windows / Mac / Linux</div>
@@ -791,7 +793,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
             <!-- Clash Android -->
             <a href="${escapeHtml(clashUrl)}" class="app-btn">
               <div class="app-info">
-                <img src="/icons/clash-android.png" alt="Clash Android" class="app-icon-img">
+                <img src="${basePath}/icons/clash-android.png" alt="Clash Android" class="app-icon-img">
                 <div>
                   <div>Clash Android</div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Android</div>
@@ -803,7 +805,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
             <!-- Karing -->
             <a href="${escapeHtml(karingUrl)}" class="app-btn">
               <div class="app-info">
-                <img src="/icons/karing.png" alt="Karing" class="app-icon-img">
+                <img src="${basePath}/icons/karing.png" alt="Karing" class="app-icon-img">
                 <div>
                   <div>Karing</div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">Multi-platform</div>
@@ -815,7 +817,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
             <!-- ClashMi -->
             <a href="${escapeHtml(clashmiUrl)}" class="app-btn">
               <div class="app-info">
-                <img src="/icons/clashmi.png" alt="ClashMi" class="app-icon-img">
+                <img src="${basePath}/icons/clashmi.png" alt="ClashMi" class="app-icon-img">
                 <div>
                   <div>ClashMi</div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">iOS / Android / Mac</div>
@@ -1094,7 +1096,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
     function applyLanguage(lang) {
       currentLang = lang;
       localStorage.setItem('sub_lang', lang);
-      document.cookie = \`NEXT_LOCALE=\${lang}; path=/; max-age=31536000\`;
+      document.cookie = \`NEXT_LOCALE=\${lang}; path=${cookiePath}; max-age=31536000\`;
       document.documentElement.lang = lang;
 
       const flagEl = document.getElementById('langFlag');

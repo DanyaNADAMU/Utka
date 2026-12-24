@@ -223,7 +223,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
   // 4. Refetch cleaned subscription
   const updatedSub = await db.subscription.findUnique({
     where: { id: sub.id },
-    include: { user: true, inbounds: { include: { node: true } } }
+    include: { user: true, inbounds: { include: { node: true, nodeInbound: true } } }
   });
 
   if (!updatedSub) {
@@ -335,8 +335,9 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
 
     const subInternalUrl = process.env.SUB_INTERNAL_URL || process.env.SUB_URL || 'http://nadamudash-sub:8008';
     const subconverterUrl = process.env.SUBCONVERTER_URL || 'http://subconverter:25500';
-    const internalUrl = `${subInternalUrl}/${slug.join('/')}?raw=true`;
-    const configUrl = `${subInternalUrl}/api/config.ini`;
+    const internalUrl = `${subInternalUrl}/${slug.join('/')}?raw=true&_t=${Date.now()}`;
+    const viewParam = isAdmin ? 'admin' : 'user';
+    const configUrl = `${subInternalUrl}/api/config.ini?view=${viewParam}`;
     const filenameParam = encodeURIComponent(profileName);
     const subUrl = `${subconverterUrl}/sub?target=${target}&url=${encodeURIComponent(internalUrl)}&config=${encodeURIComponent(configUrl)}&filename=${filenameParam}`;
 
@@ -400,6 +401,18 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       const masterEmail = `${updatedSub.id}_master_${tag}_${masterUuid}`;
       await addVlessUser('unix:///app/xray/api.sock', tag, masterEmail, masterUuid);
 
+      // Record ephemeral master UUID so uuidCleanup reaps it instead of leaking in memory.
+      await db.expiringUuid.create({
+        data: {
+          subscriptionId: updatedSub.id,
+          xrayUuid: masterUuid,
+          xrayEmail: masterEmail,
+          inboundTag: tag,
+          nodeId: updatedSub.nodeId,
+          expiresAt
+        }
+      });
+
       const masterLink = await buildClientLink(
         tag,
         masterUuid,
@@ -411,8 +424,20 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     }
   }
 
-  // 2. Generate proxy link(s) for active Nodes
-  for (const inbound of updatedSub.inbounds) {
+  // 2. Generate proxy link(s) for active Nodes (respecting NodeInbound visibility/priority)
+  const visibleInbounds = [...updatedSub.inbounds]
+    .filter((inbound: any) => {
+      if (!inbound.node || !inbound.node.isActive) return false;
+      const meta = inbound.nodeInbound;
+      if (!isAdmin && meta) {
+        if (meta.isDebug) return false;
+        if (!meta.autoEligible) return false;
+      }
+      return true;
+    })
+    .sort((a: any, b: any) => (a.nodeInbound?.priority ?? 999) - (b.nodeInbound?.priority ?? 999));
+
+  for (const inbound of visibleInbounds) {
     if (!inbound.node || !inbound.node.isActive) continue;
 
     const isStaticNode = !inbound.node.apiHost || inbound.node.apiHost === 'static' || inbound.node.apiHost === 'none';
@@ -457,6 +482,25 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       currentUuid = newUuid;
     }
 
+    const jsonOverride = getInboundOverride(inbound.node, inbound.inboundTag);
+    const meta = (inbound as any).nodeInbound;
+    const mergedOverride = meta
+      ? {
+          ...jsonOverride,
+          exitRegion: meta.exitRegion,
+          egressKind: meta.egressKind,
+          network: meta.transport ? meta.transport.toLowerCase() : jsonOverride?.network,
+          path: meta.path ?? jsonOverride?.path,
+          sni: meta.sni ?? jsonOverride?.sni,
+          labelRu: meta.labelRu,
+          labelEn: meta.labelEn,
+          autoEligible: meta.autoEligible,
+          priority: meta.priority,
+          healthCheckUrl: meta.healthCheckUrl,
+          isDebug: meta.isDebug,
+        }
+      : jsonOverride;
+
     const vlessLink = await buildClientLink(
       inbound.inboundTag,
       currentUuid,
@@ -468,7 +512,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
         pbk: inbound.node.realityPubKey,
         sid: inbound.node.realityShortId
       },
-      getInboundOverride(inbound.node, inbound.inboundTag)
+      mergedOverride
     );
     links.push(vlessLink);
   }
