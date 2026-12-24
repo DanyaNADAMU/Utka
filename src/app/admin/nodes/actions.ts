@@ -146,3 +146,78 @@ export async function syncNodeUsersAction(id: string) {
   return result;
 }
 
+const nodeInboundSchema = z.object({
+  nodeId: z.string().min(1),
+  inboundTag: z.string().min(1),
+  exitRegion: z.string().min(1),
+  egressKind: z.enum(['DIRECT', 'WARP']).default('DIRECT'),
+  transport: z.enum(['WS', 'GRPC', 'TCP']).default('WS'),
+  path: z.string().nullable().optional(),
+  sni: z.string().nullable().optional(),
+  labelRu: z.string().min(1),
+  labelEn: z.string().min(1),
+  autoEligible: z.boolean().default(false),
+  priority: z.coerce.number().int().default(0),
+  healthCheckUrl: z.string().url().nullable().optional().or(z.literal('')),
+  isDebug: z.boolean().default(false),
+});
+
+export type NodeInboundInput = z.infer<typeof nodeInboundSchema>;
+
+/**
+ * Create or update typed NodeInbound routing metadata (ADR-0019).
+ */
+export async function upsertNodeInbound(input: NodeInboundInput) {
+  const parsed = nodeInboundSchema.parse(input);
+  const normalizedHealthUrl = parsed.healthCheckUrl ? parsed.healthCheckUrl : null;
+  const row = await db.nodeInbound.upsert({
+    where: {
+      nodeId_inboundTag: {
+        nodeId: parsed.nodeId,
+        inboundTag: parsed.inboundTag,
+      },
+    },
+    create: {
+      nodeId: parsed.nodeId,
+      inboundTag: parsed.inboundTag,
+      exitRegion: parsed.exitRegion,
+      egressKind: parsed.egressKind,
+      transport: parsed.transport,
+      path: parsed.path ?? null,
+      sni: parsed.sni ?? null,
+      labelRu: parsed.labelRu,
+      labelEn: parsed.labelEn,
+      autoEligible: parsed.autoEligible,
+      priority: parsed.priority,
+      healthCheckUrl: normalizedHealthUrl,
+      isDebug: parsed.isDebug,
+    },
+    update: {
+      exitRegion: parsed.exitRegion,
+      egressKind: parsed.egressKind,
+      transport: parsed.transport,
+      path: parsed.path ?? null,
+      sni: parsed.sni ?? null,
+      labelRu: parsed.labelRu,
+      labelEn: parsed.labelEn,
+      autoEligible: parsed.autoEligible,
+      priority: parsed.priority,
+      healthCheckUrl: normalizedHealthUrl,
+      isDebug: parsed.isDebug,
+    },
+  });
+  revalidatePath(`/admin/nodes/${parsed.nodeId}`);
+  revalidatePath('/admin/nodes');
+  return row;
+}
+
+export async function deleteNodeInbound(nodeId: string, inboundTag: string) {
+  await db.nodeInbound.delete({
+    where: {
+      nodeId_inboundTag: { nodeId, inboundTag },
+    },
+  });
+  revalidatePath(`/admin/nodes/${nodeId}`);
+  revalidatePath('/admin/nodes');
+}
+
