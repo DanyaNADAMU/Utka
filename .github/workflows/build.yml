@@ -136,6 +136,7 @@ jobs:
       port: ${{ vars.STAGING_PORT }}
       user: apps
       image: ${{ needs.build.outputs.image_ref }}
+      environment: staging
     secrets:
       deploy_key: ${{ secrets.STAGING_DEPLOY_KEY }}
       host_key: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}
