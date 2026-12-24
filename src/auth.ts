@@ -4,7 +4,11 @@ import db from "@/lib/db"
 import { addVlessUser, getClientInboundTags } from "@/lib/xray"
 import crypto from "crypto"
 
+const appBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "")
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...(appBasePath ? { basePath: `${appBasePath}/api/auth` } : {}),
+  trustHost: true,
   providers: [
     AuthentikProvider({
       clientId: process.env.AUTHENTIK_CLIENT_ID,
