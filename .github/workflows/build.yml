@@ -103,6 +103,21 @@ jobs:
       # never move the tags the staging testbed pins.
       push: ${{ github.event_name != 'pull_request' }}
 
+  build-v2:
+    needs: [gitleaks, lint, test]
+    # Parallel /v2/ image built with native Next.js basePath=/v2 (ADR-0019).
+    permissions:
+      contents: read
+      packages: write
+    uses: Danyanadamu/Workflows/.github/workflows/container-build.yml@v1
+    with:
+      context: .
+      file: ./Dockerfile
+      image_tag: ${{ github.sha }}-v2
+      build_args: |
+        BASE_PATH=/v2
+      push: ${{ github.event_name != 'pull_request' }}
+
   attest:
     needs: build
     # PR verification builds push nothing, so there is no subject to sign.
@@ -136,6 +151,7 @@ jobs:
       port: ${{ vars.STAGING_PORT }}
       user: apps
       image: ${{ needs.build.outputs.image_ref }}
+      environment: staging
     secrets:
       deploy_key: ${{ secrets.STAGING_DEPLOY_KEY }}
       host_key: ${{ secrets.STAGING_DEPLOY_HOST_KEY }}

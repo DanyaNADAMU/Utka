@@ -60,9 +60,12 @@ custom_proxy_group=🇷🇺 RU Traffic\`select\`[]DIRECT\`[]REJECT\`.*
 custom_proxy_group=🚀 Proxy\`select\`.*\`[]DIRECT\`[]REJECT
 `;
 
-export async function getConfigIniContent(): Promise<string> {
+export async function getConfigIniContent(view: 'user' | 'admin' = 'user'): Promise<string> {
+  const explicitPath = view === 'admin'
+    ? (process.env.CONFIG_INI_ADMIN_PATH || process.env.CONFIG_INI_PATH)
+    : process.env.CONFIG_INI_PATH;
+  const configPath = explicitPath || path.join(process.cwd(), 'xray', 'config.ini');
   try {
-    const configPath = process.env.CONFIG_INI_PATH || path.join(process.cwd(), 'xray', 'config.ini');
     const stat = await fs.stat(configPath);
     if (stat.isFile()) {
       const content = await fs.readFile(configPath, 'utf-8');

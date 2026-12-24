@@ -130,7 +130,9 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
   }
 
   const profileName = sub.name || 'Utka';
+  const asciiProfileTitle = (process.env.PROFILE_TITLE_ASCII || profileName).replace(/[^\x20-\x7E]/g, '').trim() || 'Utka';
   const isAdmin = sub.user?.role === 'ADMIN';
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || '').replace(/\/+$/, '');
 
   // Active tags and active nodes sync
   const activeInboundTags = await getClientInboundTags();
@@ -221,7 +223,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
   // 4. Refetch cleaned subscription
   const updatedSub = await db.subscription.findUnique({
     where: { id: sub.id },
-    include: { user: true, inbounds: { include: { node: true } } }
+    include: { user: true, inbounds: { include: { node: true, nodeInbound: true } } }
   });
 
   if (!updatedSub) {
@@ -269,7 +271,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
 
     const host = headerGet('host') || process.env.BASE_DOMAIN?.replace(/^https?:\/\//, '') || 'localhost';
     const protocol = headerGet('x-forwarded-proto') || 'https';
-    const subUrl = `${protocol}://${host}/${slug.join('/')}`;
+    const subUrl = `${protocol}://${host}${basePath}/${slug.join('/')}`;
     const subQrSvg = await generateQrSvg(subUrl);
 
     const nodeLinks = [];
@@ -333,8 +335,9 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
 
     const subInternalUrl = process.env.SUB_INTERNAL_URL || process.env.SUB_URL || 'http://nadamudash-sub:8008';
     const subconverterUrl = process.env.SUBCONVERTER_URL || 'http://subconverter:25500';
-    const internalUrl = `${subInternalUrl}/${slug.join('/')}?raw=true`;
-    const configUrl = `${subInternalUrl}/api/config.ini`;
+    const internalUrl = `${subInternalUrl}/${slug.join('/')}?raw=true&_t=${Date.now()}`;
+    const viewParam = isAdmin ? 'admin' : 'user';
+    const configUrl = `${subInternalUrl}/api/config.ini?view=${viewParam}`;
     const filenameParam = encodeURIComponent(profileName);
     const subUrl = `${subconverterUrl}/sub?target=${target}&url=${encodeURIComponent(internalUrl)}&config=${encodeURIComponent(configUrl)}&filename=${filenameParam}`;
 
@@ -356,7 +359,8 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
           status: 200,
           headers: {
             'Content-Type': contentType,
-            'profile-title': profileName,
+            'Cache-Control': 'no-store, max-age=0',
+            'profile-title': asciiProfileTitle,
             'Content-Disposition': `attachment; filename="${encodedName}${ext}"; filename*=utf-8''${encodedName}${ext}`
           },
           body: subText
@@ -397,6 +401,18 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       const masterEmail = `${updatedSub.id}_master_${tag}_${masterUuid}`;
       await addVlessUser('unix:///app/xray/api.sock', tag, masterEmail, masterUuid);
 
+      // Record ephemeral master UUID so uuidCleanup reaps it instead of leaking in memory.
+      await db.expiringUuid.create({
+        data: {
+          subscriptionId: updatedSub.id,
+          xrayUuid: masterUuid,
+          xrayEmail: masterEmail,
+          inboundTag: tag,
+          nodeId: updatedSub.nodeId,
+          expiresAt
+        }
+      });
+
       const masterLink = await buildClientLink(
         tag,
         masterUuid,
@@ -408,8 +424,29 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     }
   }
 
-  // 2. Generate proxy link(s) for active Nodes
-  for (const inbound of updatedSub.inbounds) {
+  // 2. Generate proxy link(s) for active Nodes (respecting NodeInbound visibility/priority).
+  // In strict v2 mode (or once any NodeInbound row exists), unannotated inbounds stay hidden
+  // from non-ADMIN users so legacy/debug nodes never leak into the minimalist Auto menu.
+  const strictNodeInbound =
+    process.env.UTKA_STRICT_NODE_INBOUND === 'true' ||
+    updatedSub.inbounds.some((i: any) => Boolean(i.nodeInbound));
+
+  const visibleInbounds = [...updatedSub.inbounds]
+    .filter((inbound: any) => {
+      if (!inbound.node || !inbound.node.isActive) return false;
+      const meta = inbound.nodeInbound;
+      if (!isAdmin) {
+        if (meta) {
+          if (meta.isDebug || !meta.autoEligible) return false;
+        } else if (strictNodeInbound) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .sort((a: any, b: any) => (a.nodeInbound?.priority ?? 999) - (b.nodeInbound?.priority ?? 999));
+
+  for (const inbound of visibleInbounds) {
     if (!inbound.node || !inbound.node.isActive) continue;
 
     const isStaticNode = !inbound.node.apiHost || inbound.node.apiHost === 'static' || inbound.node.apiHost === 'none';
@@ -454,6 +491,25 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
       currentUuid = newUuid;
     }
 
+    const jsonOverride = getInboundOverride(inbound.node, inbound.inboundTag);
+    const meta = (inbound as any).nodeInbound;
+    const mergedOverride = meta
+      ? {
+          ...jsonOverride,
+          exitRegion: meta.exitRegion,
+          egressKind: meta.egressKind,
+          network: meta.transport ? meta.transport.toLowerCase() : jsonOverride?.network,
+          path: meta.path ?? jsonOverride?.path,
+          sni: meta.sni ?? jsonOverride?.sni,
+          labelRu: meta.labelRu,
+          labelEn: meta.labelEn,
+          autoEligible: meta.autoEligible,
+          priority: meta.priority,
+          healthCheckUrl: meta.healthCheckUrl,
+          isDebug: meta.isDebug,
+        }
+      : jsonOverride;
+
     const vlessLink = await buildClientLink(
       inbound.inboundTag,
       currentUuid,
@@ -465,7 +521,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
         pbk: inbound.node.realityPubKey,
         sid: inbound.node.realityShortId
       },
-      getInboundOverride(inbound.node, inbound.inboundTag)
+      mergedOverride
     );
     links.push(vlessLink);
   }
@@ -482,7 +538,8 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     status: 200,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'profile-title': profileName,
+      'Cache-Control': 'no-store, max-age=0',
+      'profile-title': asciiProfileTitle,
       'profile-update-interval': '24',
       'Content-Disposition': `attachment; filename="${encodeURIComponent(profileName)}"; filename*=utf-8''${encodeURIComponent(profileName)}`
     },

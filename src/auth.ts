@@ -4,7 +4,11 @@ import db from "@/lib/db"
 import { addVlessUser, getClientInboundTags } from "@/lib/xray"
 import crypto from "crypto"
 
+const appBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "")
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...(appBasePath ? { basePath: `${appBasePath}/api/auth` } : {}),
+  trustHost: true,
   providers: [
     AuthentikProvider({
       clientId: process.env.AUTHENTIK_CLIENT_ID,
@@ -86,22 +90,35 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
           });
 
-          // Push new user to Xray inbounds (Admins get all nodes; regular users get client inbounds: Frankfurt & Moscow)
+          // Push new user to Xray inbounds (Admins get all nodes; regular users follow NodeInbound policy in v2).
+          const { isStrictNodeInboundMode, resolveInboundEligibility } = await import('@/lib/nodeInboundPolicy');
           const activeInboundTags = await getClientInboundTags();
-          const activeNodes = await db.node.findMany({ where: { isActive: true } });
+          const activeNodes = await db.node.findMany({
+            where: { isActive: true },
+            include: { nodeInbounds: true },
+          });
           const isAdmin = dbUser.role === 'ADMIN';
-          const defaultClientTags = ['vless-frankfurt', 'vless-in'];
-          
+          const strictMode = isStrictNodeInboundMode(
+            activeNodes.some((n: any) => (n.nodeInbounds?.length ?? 0) > 0)
+          );
+
           for (const node of activeNodes) {
             for (const tag of activeInboundTags) {
-              if (!isAdmin && (!node.isMaster || !defaultClientTags.includes(tag))) {
-                continue;
-              }
+              const meta = (node.nodeInbounds || []).find((m: any) => m.inboundTag === tag);
+              const { assign, nodeInboundId } = resolveInboundEligibility({
+                isAdmin,
+                isMaster: Boolean(node.isMaster),
+                inboundTag: tag,
+                meta,
+                strictMode,
+              });
+              if (!assign) continue;
               const newUuid = crypto.randomUUID();
               await db.subscriptionInbound.create({
                 data: {
                   subscriptionId: defaultSub.id,
                   nodeId: node.id,
+                  nodeInboundId,
                   inboundTag: tag,
                   xrayUuid: newUuid
                 }

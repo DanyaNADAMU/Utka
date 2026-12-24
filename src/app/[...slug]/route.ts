@@ -9,7 +9,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const subUrl = process.env.SUB_URL;
   if (subUrl && process.env.EMBEDDED_SUB !== 'true') {
     try {
-      const targetUrl = `${subUrl}${reqUrl.pathname}${reqUrl.search}`;
+      const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || '').replace(/\/+$/, '');
+      const strippedPath =
+        basePath && reqUrl.pathname === basePath
+          ? '/'
+          : basePath && reqUrl.pathname.startsWith(`${basePath}/`)
+            ? reqUrl.pathname.slice(basePath.length)
+            : reqUrl.pathname;
+      const targetUrl = `${subUrl}${strippedPath}${reqUrl.search}`;
       const forwardHeaders = new Headers(request.headers);
 
       const subRes = await fetch(targetUrl, {

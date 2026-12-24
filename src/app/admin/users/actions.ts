@@ -59,22 +59,35 @@ export async function createUserAction(data: {
       },
     });
 
-    const activeNodes = await db.node.findMany({ where: { isActive: true } });
+    const { isStrictNodeInboundMode, resolveInboundEligibility } = await import('@/lib/nodeInboundPolicy');
+    const activeNodes = await db.node.findMany({
+      where: { isActive: true },
+      include: { nodeInbounds: true },
+    });
     const isAdmin = newUser.role === 'ADMIN';
-    const defaultClientTags = ['vless-frankfurt', 'vless-in'];
+    const strictMode = isStrictNodeInboundMode(
+      activeNodes.some((n: any) => (n.nodeInbounds?.length ?? 0) > 0)
+    );
 
     for (const node of activeNodes) {
       const nodeTags = await getXrayInboundTags(node.apiHost);
       for (const tag of nodeTags) {
-        if (!isAdmin && (!node.isMaster || !defaultClientTags.includes(tag))) {
-          continue;
-        }
+        const meta = (node.nodeInbounds || []).find((m: any) => m.inboundTag === tag);
+        const { assign, nodeInboundId } = resolveInboundEligibility({
+          isAdmin,
+          isMaster: Boolean(node.isMaster),
+          inboundTag: tag,
+          meta,
+          strictMode,
+        });
+        if (!assign) continue;
         const newUuid = crypto.randomUUID();
 
         await db.subscriptionInbound.create({
           data: {
             subscriptionId: newSub.id,
             nodeId: node.id,
+            nodeInboundId,
             inboundTag: tag,
             xrayUuid: newUuid,
           },

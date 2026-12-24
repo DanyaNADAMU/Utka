@@ -10,7 +10,8 @@ export default function LanguageSwitcher() {
 
   const toggleLanguage = () => {
     const newLocale = currentLocale === 'ru' ? 'en' : 'ru';
-    document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000`;
+    const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+    document.cookie = `NEXT_LOCALE=${newLocale}; path=${basePath || '/'}; max-age=31536000`;
     router.refresh();
   };
 

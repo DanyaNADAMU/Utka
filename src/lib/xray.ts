@@ -371,6 +371,52 @@ export async function getClientInboundTags(grpcHost?: string): Promise<string[]>
   return getXrayInboundTags(host);
 }
 
+export interface InboundOverride {
+  address?: string;
+  port?: number;
+  flow?: string;
+  network?: string;
+  sni?: string;
+  pbk?: string;
+  sid?: string;
+  path?: string;
+  name?: string;
+  serviceName?: string;
+  egressKind?: 'DIRECT' | 'WARP';
+  exitRegion?: string;
+  labelRu?: string;
+  labelEn?: string;
+  autoEligible?: boolean;
+  priority?: number;
+  healthCheckUrl?: string | null;
+  isDebug?: boolean;
+}
+
+/**
+ * Resolves the user-facing display label for an inbound, preferring explicit
+ * metadata over legacy substring heuristics (ADR-0019).
+ */
+export function resolveInboundDisplayName(
+  inboundTag: string,
+  nodeAddress: string,
+  inboundOverrides?: InboundOverride,
+  locale: 'en' | 'ru' = 'en'
+): string {
+  if (inboundOverrides?.name) return inboundOverrides.name;
+  if (locale === 'ru' && inboundOverrides?.labelRu) return inboundOverrides.labelRu;
+  if (inboundOverrides?.labelEn) return inboundOverrides.labelEn;
+  if (inboundOverrides?.exitRegion && inboundOverrides?.egressKind) {
+    const prefix = inboundOverrides.egressKind === 'WARP' ? 'WARP' : 'Direct';
+    return `${prefix}·${inboundOverrides.exitRegion}`;
+  }
+  const isFloe = nodeAddress.includes("cloud") || nodeAddress.includes("floe");
+  return inboundTag.includes("frankfurt")
+    ? "Frankfurt"
+    : (inboundTag.includes("direct")
+      ? (isFloe ? "🇩🇪 Floe • Direct" : "Glacier • Direct")
+      : (isFloe ? "🇩🇪 Floe • WARP" : "Moscow"));
+}
+
 export async function buildClientLink(
   inboundTag: string, 
   xrayUuid: string, 
@@ -378,16 +424,10 @@ export async function buildClientLink(
   nodeAddress: string, 
   nodePort: number,
   nodeReality?: { sni?: string | null; pbk?: string | null; sid?: string | null; path?: string | null },
-  inboundOverrides?: { address?: string; port?: number; flow?: string; network?: string; sni?: string; pbk?: string; sid?: string; path?: string; name?: string; serviceName?: string }
+  inboundOverrides?: InboundOverride
 ): Promise<string> {
   const settings = await getSettings();
-  const isFloe = nodeAddress.includes("cloud") || nodeAddress.includes("floe");
-  const defaultName = inboundTag.includes("frankfurt")
-    ? "Frankfurt"
-    : (inboundTag.includes("direct")
-      ? (isFloe ? "🇩🇪 Floe • Direct" : "Glacier • Direct")
-      : (isFloe ? "🇩🇪 Floe • WARP" : "Moscow"));
-  const displayName = inboundOverrides?.name || defaultName;
+  const displayName = resolveInboundDisplayName(inboundTag, nodeAddress, inboundOverrides);
   const name = encodeURIComponent(displayName);
   
   // Apply per-inbound settings from overrides or global settings
@@ -443,16 +483,10 @@ export async function buildClashProxyObject(
   nodeAddress: string, 
   nodePort: number,
   nodeReality?: { sni?: string | null; pbk?: string | null; sid?: string | null; path?: string | null },
-  inboundOverrides?: { address?: string; port?: number; flow?: string; network?: string; sni?: string; pbk?: string; sid?: string; path?: string; name?: string; serviceName?: string }
+  inboundOverrides?: InboundOverride
 ): Promise<any> {
   const settings = await getSettings();
-  const isFloe = nodeAddress.includes("cloud") || nodeAddress.includes("floe");
-  const defaultName = inboundTag.includes("frankfurt")
-    ? "Frankfurt"
-    : (inboundTag.includes("direct")
-      ? (isFloe ? "🇩🇪 Floe • Direct" : "Glacier • Direct")
-      : (isFloe ? "🇩🇪 Floe • WARP" : "Moscow"));
-  const name = inboundOverrides?.name || defaultName;
+  const name = resolveInboundDisplayName(inboundTag, nodeAddress, inboundOverrides);
   const customPort = inboundOverrides?.port || (settings[`INBOUND_${inboundTag}_PORT`] ? parseInt(settings[`INBOUND_${inboundTag}_PORT`]) : null);
   const port = customPort ? customPort : nodePort;
   

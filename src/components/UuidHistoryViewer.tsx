@@ -40,7 +40,8 @@ export default function UuidHistoryViewer({ history }: { history: UuidHistoryIte
       if (isFetching) return;
       isFetching = true;
       try {
-        const res = await fetch('/api/admin/traffic?t=' + Date.now(), { cache: 'no-store' });
+        const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+        const res = await fetch(`${basePath}/api/admin/traffic?t=` + Date.now(), { cache: 'no-store' });
         const data = await res.json();
         setTraffic(data.uuids || {});
       } catch (err) {

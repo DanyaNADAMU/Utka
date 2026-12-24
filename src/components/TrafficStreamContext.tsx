@@ -69,7 +69,8 @@ export function TrafficStreamProvider({ children }: { children: React.ReactNode 
     let eventSource: EventSource | null = null;
 
     try {
-      eventSource = new EventSource('/api/admin/traffic/sse');
+      const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+      eventSource = new EventSource(`${basePath}/api/admin/traffic/sse`);
 
       eventSource.onopen = () => {
         setStatus('connected');
@@ -114,7 +115,8 @@ export function TrafficStreamProvider({ children }: { children: React.ReactNode 
 
     const fetchTraffic = async () => {
       try {
-        const res = await fetch('/api/admin/traffic?t=' + Date.now(), { cache: 'no-store' });
+        const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+        const res = await fetch(`${basePath}/api/admin/traffic?t=` + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           setTrafficData({

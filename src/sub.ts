@@ -29,9 +29,10 @@ export function createSubServer() {
         return;
       }
 
-      // 2. Clash configuration file endpoint
+      // 2. Clash configuration file endpoint (supports optional ?view=user|admin)
       if (pathname === '/config.ini' || pathname === '/api/config.ini') {
-        const content = await getConfigIniContent();
+        const viewParam = fullUrl.searchParams.get('view') === 'admin' ? 'admin' : 'user';
+        const content = await getConfigIniContent(viewParam);
         res.writeHead(200, {
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'no-store, max-age=0',
