@@ -18,6 +18,11 @@ COPY . .
 # Next.js telemetry is disabled
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Optional basePath for parallel /v2/ rollout (ADR-0019). Must match runner env.
+ARG BASE_PATH=""
+ENV BASE_PATH=${BASE_PATH}
+ENV NEXT_PUBLIC_BASE_PATH=${BASE_PATH}
+
 RUN npx prisma generate
 RUN npm run build
 
@@ -27,6 +32,9 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG BASE_PATH=""
+ENV BASE_PATH=${BASE_PATH}
+ENV NEXT_PUBLIC_BASE_PATH=${BASE_PATH}
 
 RUN addgroup --system --gid 65532 nodejs
 RUN adduser --system --uid 65532 nextjs

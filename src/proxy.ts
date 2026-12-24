@@ -20,15 +20,18 @@ export const proxy = auth((req) => {
   const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "");
   const pathname = req.nextUrl.pathname;
 
-  // Subscription delivery endpoints (UUID tokens, /s/, /sub/) must be accessible without web session
-  const isSubscriptionPath =
+  // Subscription delivery endpoints and auth/health probes must stay public
+  const isPublicPath =
+    pathname.startsWith('/api/auth') ||
+    pathname === '/api/health' ||
+    pathname.startsWith('/api/health/') ||
     pathname.startsWith('/s/') ||
     pathname.startsWith('/sub/') ||
     /^\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\.(ya?ml|json|txt))?$/i.test(pathname);
 
   // Unauthenticated visitors to web routes: redirect to sign-in
   if (!req.auth) {
-    if (isSubscriptionPath) {
+    if (isPublicPath) {
       return NextResponse.next();
     }
     const signinUrl = new URL(`${basePath}/api/auth/signin`, req.url);
