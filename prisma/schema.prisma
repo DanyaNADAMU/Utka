@@ -37,12 +37,49 @@ model Subscription {
   uuidTrafficHistory UuidTrafficHistory[]
 }
 
+enum EgressKind {
+  DIRECT
+  WARP
+}
+
+enum Transport {
+  WS
+  GRPC
+  TCP
+}
+
+model NodeInbound {
+  id             String     @id @default(uuid())
+  nodeId         String
+  node           Node       @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  inboundTag     String
+  exitRegion     String
+  egressKind     EgressKind @default(DIRECT)
+  transport      Transport  @default(WS)
+  path           String?
+  sni            String?
+  labelRu        String
+  labelEn        String
+  autoEligible   Boolean    @default(false)
+  priority       Int        @default(0)
+  healthCheckUrl String?
+  isDebug        Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  subscriptions  SubscriptionInbound[]
+
+  @@unique([nodeId, inboundTag])
+}
+
 model SubscriptionInbound {
   id             String       @id @default(uuid())
   subscriptionId String
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
   nodeId         String
   node           Node         @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  nodeInboundId  String?
+  nodeInbound    NodeInbound? @relation(fields: [nodeInboundId], references: [id], onDelete: SetNull)
   inboundTag     String
   xrayUuid       String       @unique @default(uuid())
   
@@ -143,6 +180,7 @@ model Node {
   
   subscriptions      Subscription[]
   inbounds           SubscriptionInbound[]
+  nodeInbounds       NodeInbound[]
   uuidHistory        UuidHistory[]
   traffic            TrafficLog[]
   trafficHistory     TrafficHistory[]

@@ -17,6 +17,7 @@ const NOT_FOUND_HTML = `<!DOCTYPE html>
 </html>`
 
 export const proxy = auth((req) => {
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "");
   const pathname = req.nextUrl.pathname;
 
   // Subscription delivery endpoints (UUID tokens, /s/, /sub/) must be accessible without web session
@@ -30,7 +31,7 @@ export const proxy = auth((req) => {
     if (isSubscriptionPath) {
       return NextResponse.next();
     }
-    const signinUrl = new URL("/api/auth/signin", req.url);
+    const signinUrl = new URL(`${basePath}/api/auth/signin`, req.url);
     signinUrl.searchParams.set("callbackUrl", req.url);
     return NextResponse.redirect(signinUrl);
   }
@@ -38,7 +39,7 @@ export const proxy = auth((req) => {
   // Authenticated user at root: redirect to role workspace
   if (pathname === "/") {
     const role = (req.auth.user as any)?.role;
-    return NextResponse.redirect(new URL(role === "ADMIN" ? "/admin" : "/dash", req.url));
+    return NextResponse.redirect(new URL(`${basePath}${role === "ADMIN" ? "/admin" : "/dash"}`, req.url));
   }
 
   // Non-admin trying to access /admin: return generic 404
@@ -55,7 +56,7 @@ export const proxy = auth((req) => {
   const res = NextResponse.next();
   const locale = req.cookies.get("NEXT_LOCALE")?.value;
   if (!locale) {
-    res.cookies.set("NEXT_LOCALE", "ru");
+    res.cookies.set("NEXT_LOCALE", "ru", { path: basePath || "/" });
   }
 
   return res;

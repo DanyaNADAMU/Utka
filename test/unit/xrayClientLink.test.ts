@@ -4,7 +4,7 @@ vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn().mockResolvedValue({}),
 }));
 
-import { buildClientLink, buildClashProxyObject, invalidateClientCache, getClients } from '@/lib/xray';
+import { buildClientLink, buildClashProxyObject, resolveInboundDisplayName, invalidateClientCache, getClients } from '@/lib/xray';
 
 describe('buildClientLink & buildClashProxyObject', () => {
   beforeEach(() => {
@@ -77,6 +77,29 @@ describe('buildClientLink & buildClashProxyObject', () => {
       443
     );
     expect(linkMoscow).toContain('#Moscow');
+  });
+
+  it('prefers explicit metadata over legacy substring heuristics', () => {
+    expect(
+      resolveInboundDisplayName('vless-ws-warp', 'cloud.nada.mu', {
+        exitRegion: 'Floe',
+        egressKind: 'DIRECT',
+      })
+    ).toBe('Direct·Floe');
+
+    expect(
+      resolveInboundDisplayName('vless-ws-warp', 'cloud.nada.mu', {
+        exitRegion: 'Ice',
+        egressKind: 'WARP',
+      })
+    ).toBe('WARP·Ice');
+
+    expect(
+      resolveInboundDisplayName('vless-in', '195.58.153.219', {
+        labelRu: 'Релей·Glacier',
+        labelEn: 'Relay·Glacier',
+      }, 'ru')
+    ).toBe('Релей·Glacier');
   });
 
   it('manages gRPC client cache and invalidation', () => {

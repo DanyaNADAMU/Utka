@@ -130,7 +130,9 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
   }
 
   const profileName = sub.name || 'Utka';
+  const asciiProfileTitle = (process.env.PROFILE_TITLE_ASCII || profileName).replace(/[^\x20-\x7E]/g, '').trim() || 'Utka';
   const isAdmin = sub.user?.role === 'ADMIN';
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || '').replace(/\/+$/, '');
 
   // Active tags and active nodes sync
   const activeInboundTags = await getClientInboundTags();
@@ -269,7 +271,7 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
 
     const host = headerGet('host') || process.env.BASE_DOMAIN?.replace(/^https?:\/\//, '') || 'localhost';
     const protocol = headerGet('x-forwarded-proto') || 'https';
-    const subUrl = `${protocol}://${host}/${slug.join('/')}`;
+    const subUrl = `${protocol}://${host}${basePath}/${slug.join('/')}`;
     const subQrSvg = await generateQrSvg(subUrl);
 
     const nodeLinks = [];
@@ -356,7 +358,8 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
           status: 200,
           headers: {
             'Content-Type': contentType,
-            'profile-title': profileName,
+            'Cache-Control': 'no-store, max-age=0',
+            'profile-title': asciiProfileTitle,
             'Content-Disposition': `attachment; filename="${encodedName}${ext}"; filename*=utf-8''${encodedName}${ext}`
           },
           body: subText
@@ -482,7 +485,8 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     status: 200,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'profile-title': profileName,
+      'Cache-Control': 'no-store, max-age=0',
+      'profile-title': asciiProfileTitle,
       'profile-update-interval': '24',
       'Content-Disposition': `attachment; filename="${encodeURIComponent(profileName)}"; filename*=utf-8''${encodeURIComponent(profileName)}`
     },
