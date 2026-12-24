@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Parallel Utka v2 Portal (`/v2`, ADR-0019)**: Added `BASE_PATH` build-time/runtime support (`Dockerfile`, `next.config.ts`, `src/proxy.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/auth.ts`), dual CI image build (`build-v2` with `BASE_PATH=/v2`), typed `NodeInbound` Prisma model with admin server actions (`upsertNodeInbound`/`deleteNodeInbound`), unified `src/lib/nodeInboundPolicy.ts` replacing hardcoded client inbound tags, and `?view=user|admin` support for minimalist Clash Meta subscriptions.
+
+### Security
+- **Admin Action Authorization**: Added `auth()` + `role === 'ADMIN'` checks and WS path validation to `upsertNodeInbound` and `deleteNodeInbound`.
+- **Dependency Audit**: Bumped transitive `cross-spawn` to `7.1.2` to clear critical `npm audit` findings.
+
 ## [v1.3.2] - 2026-12-01
 
 ### Added

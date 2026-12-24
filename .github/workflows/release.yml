@@ -42,6 +42,21 @@ jobs:
       image_tag: ${{ github.ref_name }}
       extra_tags: latest
 
+  build-v2:
+    needs: test
+    # Publish parallel /v2/ image alongside root release without altering v1 deploy.
+    permissions:
+      contents: read
+      packages: write
+    uses: Danyanadamu/Workflows/.github/workflows/container-build.yml@v1
+    with:
+      context: .
+      file: ./Dockerfile
+      image_tag: ${{ github.ref_name }}-v2
+      extra_tags: v2-latest
+      build_args: |
+        BASE_PATH=/v2
+
   attest:
     needs: build
     runs-on: ubuntu-24.04
