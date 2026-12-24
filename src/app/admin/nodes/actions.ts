@@ -1,6 +1,7 @@
 'use server';
 
 import db from '@/lib/db';
+import { auth } from '@/auth';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import crypto from 'crypto';
@@ -160,14 +161,31 @@ const nodeInboundSchema = z.object({
   priority: z.coerce.number().int().default(0),
   healthCheckUrl: z.string().url().nullable().optional().or(z.literal('')),
   isDebug: z.boolean().default(false),
+}).superRefine((val, ctx) => {
+  // WS paths on Xray fallbacks must be absolute so client links match nginx/Xray routing.
+  if (val.transport === 'WS' && val.path && !val.path.startsWith('/')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['path'],
+      message: 'WS path must start with /',
+    });
+  }
 });
 
 export type NodeInboundInput = z.infer<typeof nodeInboundSchema>;
+
+async function requireAdminSession() {
+  const session = await auth();
+  if (!session?.user || (session.user as any).role !== 'ADMIN') {
+    throw new Error('Unauthorized');
+  }
+}
 
 /**
  * Create or update typed NodeInbound routing metadata (ADR-0019).
  */
 export async function upsertNodeInbound(input: NodeInboundInput) {
+  await requireAdminSession();
   const parsed = nodeInboundSchema.parse(input);
   const normalizedHealthUrl = parsed.healthCheckUrl ? parsed.healthCheckUrl : null;
   const row = await db.nodeInbound.upsert({
@@ -183,8 +201,8 @@ export async function upsertNodeInbound(input: NodeInboundInput) {
       exitRegion: parsed.exitRegion,
       egressKind: parsed.egressKind,
       transport: parsed.transport,
-      path: parsed.path ?? null,
-      sni: parsed.sni ?? null,
+      path: parsed.path?.trim() || null,
+      sni: parsed.sni?.trim() || null,
       labelRu: parsed.labelRu,
       labelEn: parsed.labelEn,
       autoEligible: parsed.autoEligible,
@@ -196,8 +214,8 @@ export async function upsertNodeInbound(input: NodeInboundInput) {
       exitRegion: parsed.exitRegion,
       egressKind: parsed.egressKind,
       transport: parsed.transport,
-      path: parsed.path ?? null,
-      sni: parsed.sni ?? null,
+      path: parsed.path?.trim() || null,
+      sni: parsed.sni?.trim() || null,
       labelRu: parsed.labelRu,
       labelEn: parsed.labelEn,
       autoEligible: parsed.autoEligible,
@@ -212,6 +230,7 @@ export async function upsertNodeInbound(input: NodeInboundInput) {
 }
 
 export async function deleteNodeInbound(nodeId: string, inboundTag: string) {
+  await requireAdminSession();
   await db.nodeInbound.delete({
     where: {
       nodeId_inboundTag: { nodeId, inboundTag },

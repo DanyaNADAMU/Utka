@@ -424,14 +424,23 @@ export async function processSubscription(options: ProcessSubOptions): Promise<P
     }
   }
 
-  // 2. Generate proxy link(s) for active Nodes (respecting NodeInbound visibility/priority)
+  // 2. Generate proxy link(s) for active Nodes (respecting NodeInbound visibility/priority).
+  // In strict v2 mode (or once any NodeInbound row exists), unannotated inbounds stay hidden
+  // from non-ADMIN users so legacy/debug nodes never leak into the minimalist Auto menu.
+  const strictNodeInbound =
+    process.env.UTKA_STRICT_NODE_INBOUND === 'true' ||
+    updatedSub.inbounds.some((i: any) => Boolean(i.nodeInbound));
+
   const visibleInbounds = [...updatedSub.inbounds]
     .filter((inbound: any) => {
       if (!inbound.node || !inbound.node.isActive) return false;
       const meta = inbound.nodeInbound;
-      if (!isAdmin && meta) {
-        if (meta.isDebug) return false;
-        if (!meta.autoEligible) return false;
+      if (!isAdmin) {
+        if (meta) {
+          if (meta.isDebug || !meta.autoEligible) return false;
+        } else if (strictNodeInbound) {
+          return false;
+        }
       }
       return true;
     })
