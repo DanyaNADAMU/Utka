@@ -26,7 +26,9 @@ export async function GET(
   return new NextResponse(conf.content, {
     status: 200,
     headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
+      // Use octet-stream so Android browsers preserve the .conf extension
+      // instead of appending .txt.
+      'Content-Type': 'application/octet-stream',
       'Content-Disposition': `attachment; filename="${conf.filename}"`,
       'Cache-Control': 'no-store, max-age=0',
     },

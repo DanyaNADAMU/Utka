@@ -12,6 +12,7 @@ import {
   type AwgRenderPeer,
   type AwgYamlItem,
 } from '@/lib/awgConfig';
+import { buildZip } from '@/lib/awgZip';
 import { syncAwgPeerAdd, syncAwgPeerRemove } from '@/lib/awgSync';
 
 /**
@@ -271,6 +272,18 @@ export async function getDeviceAwgYamlItems(subscriptionId: string): Promise<Awg
   }));
 }
 
+/**
+ * WireGuard / AmneziaWG Android enforces POSIX IFNAMSIZ-1 (15 chars max,
+ * matching ^[a-zA-Z0-9_=+.-]{1,15}$) on the tunnel name derived from the
+ * .conf filename. Keep names short and free of device labels.
+ */
+export function buildAwgConfFilename(slug: string, egressKind: string): string {
+  const cleanSlug = slug.replace(/[^a-zA-Z0-9_.-]+/g, '');
+  const suffix = egressKind === 'WARP' ? '-warp' : '';
+  const stem = `${cleanSlug}${suffix}`.slice(0, 15).replace(/[.-]+$/, '') || 'awg';
+  return `${stem}.conf`;
+}
+
 export async function getDeviceAwgConf(
   subscriptionId: string,
   awgNodeId: string,
@@ -278,14 +291,35 @@ export async function getDeviceAwgConf(
   if (!isAwgCryptoConfigured()) return null;
   const peer = await db.deviceAwgPeer.findUnique({
     where: { subscriptionId_awgNodeId: { subscriptionId, awgNodeId } },
-    include: { awgNode: true, subscription: { select: { deviceLabel: true, name: true } } },
+    include: { awgNode: true },
   });
   if (!peer) return null;
-  const safeDev = (peer.subscription.deviceLabel || peer.subscription.name || 'device')
-    .replace(/[^a-zA-Z0-9_-]+/g, '-')
-    .slice(0, 24);
   return {
-    filename: `awg-${peer.awgNode.slug}-${safeDev}.conf`,
+    filename: buildAwgConfFilename(peer.awgNode.slug, peer.awgNode.egressKind),
     content: renderAwgClientConf(toRenderPeer(peer), toRenderNode(peer.awgNode)),
+  };
+}
+
+export async function getDeviceAwgZip(
+  subscriptionId: string,
+): Promise<{ filename: string; content: Buffer } | null> {
+  if (!isAwgCryptoConfigured()) return null;
+  const peers = await db.deviceAwgPeer.findMany({
+    where: { subscriptionId, awgNode: { isActive: true } },
+    include: { awgNode: true, subscription: { select: { deviceLabel: true, name: true } } },
+    orderBy: { awgNode: { priority: 'asc' } },
+  });
+  if (peers.length === 0) return null;
+  const sub = peers[0].subscription;
+  const safeDev = (sub.deviceLabel || sub.name || 'device')
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .slice(0, 24) || 'device';
+  const entries = peers.map((peer) => ({
+    name: buildAwgConfFilename(peer.awgNode.slug, peer.awgNode.egressKind),
+    content: renderAwgClientConf(toRenderPeer(peer), toRenderNode(peer.awgNode)),
+  }));
+  return {
+    filename: `awg-${safeDev}.zip`,
+    content: buildZip(entries),
   };
 }
