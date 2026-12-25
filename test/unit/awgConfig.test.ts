@@ -159,6 +159,15 @@ describe('awgConfig', () => {
       sampleItems[1].node,
     );
     expect(blockV4).toContain('mtu: 1100');
+    expect(blockV4).toContain('allowed-ips: ["0.0.0.0/0"]');
+    expect(blockV4).not.toContain('ipv6:');
+
+    const confV4 = renderAwgClientConf(
+      { ...sampleItems[1].peer, ipV6: null },
+      sampleItems[1].node,
+    );
+    expect(confV4).toContain('Address = 10.67.2.10/32\n');
+    expect(confV4).toContain('AllowedIPs = 0.0.0.0/0\n');
   });
 
   it('builds short POSIX-valid .conf filenames (<= 15 chars stem)', () => {
