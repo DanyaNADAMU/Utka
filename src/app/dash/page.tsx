@@ -6,6 +6,7 @@ import { fetchTrafficState } from "@/lib/trafficClient";
 import { getDictionary } from "@/i18n/dictionaries";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import AddDeviceForm from "@/components/AddDeviceForm";
+import CopyLinkButton from "@/components/CopyLinkButton";
 import DeviceActions from "@/components/DeviceActions";
 import { QRCodeSVG } from 'qrcode.react'
 import { notFound } from "next/navigation"
@@ -142,8 +143,9 @@ export default async function Dashboard() {
                           </span>
                         </div>
 
-                        <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 overflow-x-auto">
-                          <code className="text-xs text-emerald-400 font-mono whitespace-nowrap select-all">{subLink}</code>
+                        <div className="flex items-center gap-2 p-2.5 bg-slate-900 rounded-xl border border-slate-800">
+                          <code className="flex-1 min-w-0 text-xs text-emerald-400 font-mono break-all select-all">{subLink}</code>
+                          <CopyLinkButton text={subLink} />
                         </div>
 
                         {device.pendingReason && (
