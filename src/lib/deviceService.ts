@@ -136,7 +136,9 @@ export async function createDevice(params: {
       });
       if (!assign) continue;
 
-      const uuid = isStaticNode(node) ? node.adminUuid : crypto.randomUUID();
+      // SubscriptionInbound.xrayUuid is @unique; static nodes store a unique
+      // per-row placeholder here and emit node.adminUuid when building links.
+      const uuid = crypto.randomUUID();
 
       await db.subscriptionInbound.create({
         data: {
