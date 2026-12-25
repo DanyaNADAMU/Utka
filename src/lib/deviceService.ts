@@ -176,7 +176,7 @@ export async function createDevice(params: {
   try {
     await ensureDeviceAwgPeers(subscription.id);
   } catch (err) {
-    console.error(`[deviceService] Failed to provision AWG peers for ${subscription.id}:`, err);
+    console.error('[deviceService] Failed to provision AWG peers for', subscription.id, err);
   }
 
   void sendSubscriptionWebhook({
@@ -243,7 +243,7 @@ export async function revokeDevice(subscriptionId: string): Promise<DeviceResult
   try {
     await withdrawDeviceAwgPeers(subscriptionId);
   } catch (err) {
-    console.error(`[deviceService] Failed to withdraw AWG peers for ${subscriptionId}:`, err);
+    console.error('[deviceService] Failed to withdraw AWG peers for', subscriptionId, err);
   }
   await db.subscription.update({
     where: { id: subscriptionId },
@@ -271,7 +271,7 @@ export async function suspendDevice(subscriptionId: string): Promise<DeviceResul
   try {
     await withdrawDeviceAwgPeers(subscriptionId);
   } catch (err) {
-    console.error(`[deviceService] Failed to withdraw AWG peers for ${subscriptionId}:`, err);
+    console.error('[deviceService] Failed to withdraw AWG peers for', subscriptionId, err);
   }
   await db.subscription.update({ where: { id: subscriptionId }, data: { state: 'SUSPENDED' } });
   void notifyTokenCacheRefresh();
@@ -303,7 +303,7 @@ export async function resumeDevice(subscriptionId: string): Promise<DeviceResult
   try {
     await restoreDeviceAwgPeers(subscriptionId);
   } catch (err) {
-    console.error(`[deviceService] Failed to restore AWG peers for ${subscriptionId}:`, err);
+    console.error('[deviceService] Failed to restore AWG peers for', subscriptionId, err);
   }
 
   // Resuming is also the confirmation: the user saw why the device was paused and
