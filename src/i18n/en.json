@@ -42,7 +42,14 @@
     "device_error": "Could not complete the operation.",
     "device_pending_ua": "This link was last used by a different client. If that was you, confirm to allow it.",
     "device_pending_ip": "This device was used from more addresses than allowed. If that was you, confirm to keep it.",
-    "device_confirm": "Confirm"
+    "device_confirm": "Confirm",
+    "awg_title": "AmneziaWG 3.1 (.conf / QR)",
+    "awg_generate": "Issue AWG keys",
+    "awg_rotate": "Rotate keys",
+    "awg_rotate_confirm": "Rotate AmneziaWG keys for this device? Previously downloaded .conf/QR profiles will stop working.",
+    "awg_show_qr": "Show QR code",
+    "awg_download_conf": "Download .conf",
+    "awg_qr_hint": "Scan in AmneziaWG or AmneziaVPN"
   },
   "admin": {
     "sidebar": {

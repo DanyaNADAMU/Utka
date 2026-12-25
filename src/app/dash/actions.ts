@@ -3,6 +3,7 @@
 import { auth } from '@/auth';
 import db from '@/lib/db';
 import { createDevice, deviceBelongsTo, resumeDevice, revokeDevice } from '@/lib/deviceService';
+import { ensureDeviceAwgPeers, rotateDeviceAwgPeers } from '@/lib/awgService';
 import { revalidatePath } from 'next/cache';
 
 /**
@@ -58,4 +59,38 @@ export async function resumeDeviceAction(subscriptionId: string) {
   const result = await resumeDevice(subscriptionId);
   if (result.ok) revalidatePath('/dash');
   return { success: result.ok, error: result.error };
+}
+
+export async function ensureDeviceAwgAction(subscriptionId: string) {
+  const user = await currentUser();
+  if (!user) return { success: false, error: 'UNAUTHORIZED' };
+  if (!(await deviceBelongsTo(subscriptionId, user.id))) {
+    return { success: false, error: 'NOT_FOUND' };
+  }
+
+  try {
+    await ensureDeviceAwgPeers(subscriptionId);
+    revalidatePath('/dash');
+    return { success: true };
+  } catch (err) {
+    console.error('[dash] ensureDeviceAwgAction failed:', err);
+    return { success: false, error: 'AWG_ERROR' };
+  }
+}
+
+export async function rotateDeviceAwgAction(subscriptionId: string) {
+  const user = await currentUser();
+  if (!user) return { success: false, error: 'UNAUTHORIZED' };
+  if (!(await deviceBelongsTo(subscriptionId, user.id))) {
+    return { success: false, error: 'NOT_FOUND' };
+  }
+
+  try {
+    await rotateDeviceAwgPeers(subscriptionId);
+    revalidatePath('/dash');
+    return { success: true };
+  } catch (err) {
+    console.error('[dash] rotateDeviceAwgAction failed:', err);
+    return { success: false, error: 'AWG_ERROR' };
+  }
 }
