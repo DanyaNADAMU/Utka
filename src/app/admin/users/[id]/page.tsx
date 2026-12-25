@@ -12,12 +12,12 @@ import DeleteUserButton from "@/components/DeleteUserButton";
 import RegenerateTokenButton from "@/components/RegenerateTokenButton";
 import EditUserAccessModal from "@/components/EditUserAccessModal";
 import { getClientInboundTags, getXrayInboundTags } from "@/lib/xray";
+import { buildSubscriptionUrl } from "@/lib/subscriptionUrl";
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const dict = await getDictionary();
   const locale = await getLocale();
   const settings = await getSettings();
-  const authUrl = process.env.AUTH_URL || 'http://localhost:3000';
   const { id } = await params;
 
   const sub = await db.subscription.findUnique({
@@ -74,9 +74,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
-  const subPath = settings.SUB_PATH.replace('[token]', sub.token);
-  const safeSubPath = subPath.startsWith('/') ? subPath : `/${subPath}`;
-  const subLink = `${authUrl}${safeSubPath}`;
+  const subLink = buildSubscriptionUrl(sub.token, settings.SUB_PATH);
 
   const activeExpiringCount = expiringUuids.filter(e => e.expiresAt > new Date()).length;
   const activeUuidsCount = sub.inbounds.length + activeExpiringCount;

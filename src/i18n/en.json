@@ -7,7 +7,8 @@
     "cancel": "Cancel",
     "copied": "Copied",
     "downloaded": "Downloaded",
-    "uploaded": "Uploaded"
+    "uploaded": "Uploaded",
+    "sign_out": "Sign out"
   },
   "dashboard": {
     "title": "My Connections",
@@ -17,7 +18,30 @@
     "scan_qr": "Scan this code in V2Ray, Shadowrocket, or similar app.",
     "copy_link": "Copy Link",
     "auto_config": "Universal Link",
-    "auto_config_desc": "Copy this link and add it to your VPN app (Subscription section) to get all available connections at once."
+    "auto_config_desc": "Copy this link and add it to your VPN app (Subscription section) to get all available connections at once.",
+    "devices_title": "My devices",
+    "devices_desc": "Each device has its own subscription link. Revoking one device does not affect the others.",
+    "devices_empty": "No devices yet. Add one to get a subscription link.",
+    "device_add": "Add device",
+    "device_label": "Device name",
+    "device_label_placeholder": "e.g. iPhone",
+    "device_created": "Created",
+    "device_last_seen": "Last seen",
+    "device_never_seen": "never",
+    "device_revoke": "Revoke",
+    "device_revoke_confirm": "Revoke this device? Its link stops working immediately.",
+    "device_resume": "Resume",
+    "device_state_active": "active",
+    "device_state_suspended": "paused",
+    "device_state_revoked": "revoked",
+    "device_state_legacy": "legacy",
+    "device_disabled": "Device management is disabled on this instance. Existing subscriptions keep working.",
+    "device_limit_reached": "Device limit reached. Revoke an old device first.",
+    "device_created_ok": "Device created.",
+    "device_error": "Could not complete the operation.",
+    "device_pending_ua": "This link was last used by a different client. If that was you, confirm to allow it.",
+    "device_pending_ip": "This device was used from more addresses than allowed. If that was you, confirm to keep it.",
+    "device_confirm": "Confirm"
   },
   "admin": {
     "sidebar": {
@@ -120,7 +144,21 @@
       "webhook_token_desc": "Bearer token used to authorize outgoing webhook requests on NadamuAnalytics.",
       "service_tokens": "Service Authentication Tokens (Incoming)",
       "service_tokens_desc": "Tokens used by trusted services to access `/api/v1/export/subscriptions` and authorize outgoing webhooks.",
-      "save_button": "Save Settings"
+      "save_button": "Save Settings",
+      "devices_section": "Devices (SSO enrollment)",
+      "devices_section_desc": "Controls how new subscriptions are issued and how much of the device model is enforced.",
+      "device_model_enabled": "Device model enabled",
+      "device_model_enabled_desc": "When on, new subscriptions are created only by an explicit \"add device\" action (dashboard or CLI device flow), and login no longer provisions anything.",
+      "max_devices": "Devices per user",
+      "max_devices_desc": "Maximum number of active or paused devices one account may hold. 0 disables the limit.",
+      "ua_pin_mode": "Client pinning",
+      "ua_pin_mode_desc": "off: no checks. alert: record a mismatch without blocking. enforce: pause the device and ask the owner to confirm.",
+      "max_concurrent_ips": "Concurrent addresses per device",
+      "max_concurrent_ips_desc": "0 disables the check. Exceeding it notifies first; it never cuts an established session silently.",
+      "allow_cli_provision": "Allow CLI provisioning without SSO",
+      "allow_cli_provision_desc": "Break-glass only: lets `utka user add` create a subscription while the device model is on.",
+      "authentik_sync": "Revoke on Authentik deactivation",
+      "authentik_sync_desc": "When on, the core periodically revokes devices of accounts that were deactivated or moved to Guests. Requires an API token in the container environment."
     },
     "xray": {
       "title": "Current Xray Config",

@@ -92,7 +92,11 @@ describe('syncNodeUsers', () => {
 
     expect(res).toEqual({ total: 3, success: 3 });
     expect(mockDb.subscriptionInbound.findMany).toHaveBeenCalledWith({
-      where: { nodeId: 'node-active' },
+      // Suspended and revoked rows must never be reconciled back into Xray.
+      where: {
+        nodeId: 'node-active',
+        subscription: { state: { in: ['ACTIVE', 'LEGACY'] } },
+      },
     });
     expect(mockDb.expiringUuid.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

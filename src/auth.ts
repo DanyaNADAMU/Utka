@@ -1,8 +1,9 @@
 import NextAuth from "next-auth"
 import AuthentikProvider from "next-auth/providers/authentik"
+import crypto from "crypto"
 import db from "@/lib/db"
 import { addVlessUser, getClientInboundTags } from "@/lib/xray"
-import crypto from "crypto"
+import { getSettings } from "@/lib/settings"
 
 const appBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "")
 
@@ -63,75 +64,84 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
         }
 
-        // Ensure user has an Xray UUID (via a default Subscription)
-        let defaultSub = await db.subscription.findFirst({
-          where: { userId: dbUser.id }
-        });
+        // With the device model on, signing in proves identity but does not
+        // express intent: clients are issued by an explicit "add device" action
+        // (or the CLI device-code flow), which is what makes them auditable and
+        // revocable. A first visit no longer silently consumes a device slot.
+        //
+        // With it off, the pre-device behaviour is preserved exactly. That is the
+        // kill switch: flipping the flag must restore today's login, not replace
+        // auto-provisioning with nothing.
+        const settings = await getSettings();
+        if (settings.DEVICE_MODEL_ENABLED !== 'true') {
+          let defaultSub = await db.subscription.findFirst({
+            where: { userId: dbUser.id }
+          });
 
-        if (!defaultSub) {
-          // Find or create a default node
-          let defaultNode = await db.node.findFirst();
-          if (!defaultNode) {
-            defaultNode = await db.node.create({
+          if (!defaultSub) {
+            let defaultNode = await db.node.findFirst();
+            if (!defaultNode) {
+              defaultNode = await db.node.create({
+                data: {
+                  name: "Main Server",
+                  address: process.env.XRAY_SERVER_DOMAIN || process.env.XRAY_SERVER_DOMAIN_OR_IP || "127.0.0.1",
+                  port: 443,
+                  apiHost: process.env.XRAY_API_URL || "unix:///app/xray/api.sock"
+                }
+              });
+            }
+
+            defaultSub = await db.subscription.create({
               data: {
-                name: "Main Server",
-                address: process.env.XRAY_SERVER_DOMAIN || process.env.XRAY_SERVER_DOMAIN_OR_IP || "127.0.0.1",
-                port: 443,
-                apiHost: process.env.XRAY_API_URL || "unix:///app/xray/api.sock"
+                name: "Default Device",
+                userId: dbUser.id,
+                nodeId: defaultNode.id,
               }
             });
-          }
 
-          defaultSub = await db.subscription.create({
-            data: {
-              name: "Default Device",
-              userId: dbUser.id,
-              nodeId: defaultNode.id,
-            }
-          });
+            // Push new user to Xray inbounds (Admins get all nodes; regular users follow NodeInbound policy).
+            const { isStrictNodeInboundMode, resolveInboundEligibility } = await import('@/lib/nodeInboundPolicy');
+            const activeInboundTags = await getClientInboundTags();
+            const activeNodes = await db.node.findMany({
+              where: { isActive: true },
+              include: { nodeInbounds: true },
+            });
+            const isAdmin = dbUser.role === 'ADMIN';
+            const strictMode = isStrictNodeInboundMode(
+              activeNodes.some((n: any) => (n.nodeInbounds?.length ?? 0) > 0)
+            );
 
-          // Push new user to Xray inbounds (Admins get all nodes; regular users follow NodeInbound policy in v2).
-          const { isStrictNodeInboundMode, resolveInboundEligibility } = await import('@/lib/nodeInboundPolicy');
-          const activeInboundTags = await getClientInboundTags();
-          const activeNodes = await db.node.findMany({
-            where: { isActive: true },
-            include: { nodeInbounds: true },
-          });
-          const isAdmin = dbUser.role === 'ADMIN';
-          const strictMode = isStrictNodeInboundMode(
-            activeNodes.some((n: any) => (n.nodeInbounds?.length ?? 0) > 0)
-          );
-
-          for (const node of activeNodes) {
-            for (const tag of activeInboundTags) {
-              const meta = (node.nodeInbounds || []).find((m: any) => m.inboundTag === tag);
-              const { assign, nodeInboundId } = resolveInboundEligibility({
-                isAdmin,
-                isMaster: Boolean(node.isMaster),
-                inboundTag: tag,
-                meta,
-                strictMode,
-              });
-              if (!assign) continue;
-              const newUuid = crypto.randomUUID();
-              await db.subscriptionInbound.create({
-                data: {
-                  subscriptionId: defaultSub.id,
-                  nodeId: node.id,
-                  nodeInboundId,
+            for (const node of activeNodes) {
+              for (const tag of activeInboundTags) {
+                const meta = (node.nodeInbounds || []).find((m: any) => m.inboundTag === tag);
+                const { assign, nodeInboundId } = resolveInboundEligibility({
+                  isAdmin,
+                  isMaster: Boolean(node.isMaster),
                   inboundTag: tag,
-                  xrayUuid: newUuid
-                }
-              });
-              await db.uuidHistory.create({
-                data: {
-                  subscriptionId: defaultSub.id,
-                  nodeId: node.id,
-                  inboundTag: tag,
-                  xrayUuid: newUuid
-                }
-              });
-              await addVlessUser(node.apiHost, tag, `${defaultSub.id}_${tag}_${newUuid}`, newUuid);
+                  meta,
+                  strictMode,
+                });
+                if (!assign) continue;
+                const newUuid = crypto.randomUUID();
+                await db.subscriptionInbound.create({
+                  data: {
+                    subscriptionId: defaultSub.id,
+                    nodeId: node.id,
+                    nodeInboundId,
+                    inboundTag: tag,
+                    xrayUuid: newUuid
+                  }
+                });
+                await db.uuidHistory.create({
+                  data: {
+                    subscriptionId: defaultSub.id,
+                    nodeId: node.id,
+                    inboundTag: tag,
+                    xrayUuid: newUuid
+                  }
+                });
+                await addVlessUser(node.apiHost, tag, `${defaultSub.id}_${tag}_${newUuid}`, newUuid);
+              }
             }
           }
         }

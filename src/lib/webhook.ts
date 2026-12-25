@@ -1,7 +1,11 @@
 import { getSettings } from '@/lib/settings';
 
 interface SubscriptionWebhookPayload {
-  event: 'subscription.created' | 'subscription.updated' | 'subscription.deleted';
+  event:
+    | 'subscription.created'
+    | 'subscription.updated'
+    | 'subscription.deleted'
+    | 'device.pending';
   subscription: {
     id: string;
     name?: string | null;
@@ -9,6 +13,7 @@ interface SubscriptionWebhookPayload {
     userName?: string | null;
     userEmail?: string | null;
     uuids?: string[];
+    reason?: string;
   };
 }
 

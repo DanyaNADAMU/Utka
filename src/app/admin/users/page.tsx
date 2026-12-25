@@ -4,11 +4,11 @@ import AdminUsersTable from "@/components/AdminUsersTable";
 import AddUserModal from "@/components/AddUserModal";
 import { getDictionary } from "@/i18n/dictionaries";
 import { fetchTrafficState } from "@/lib/trafficClient";
+import { buildSubscriptionUrl } from "@/lib/subscriptionUrl";
 
 export default async function AdminUsersPage() {
   const dict = await getDictionary();
   const settings = await getSettings();
-  const authUrl = process.env.AUTH_URL || 'http://localhost:3000';
 
   // Fetch all subscriptions with user relation
   const subscriptions = await db.subscription.findMany({
@@ -21,9 +21,7 @@ export default async function AdminUsersPage() {
   });
 
   const subs = subscriptions.map((sub) => {
-    const subPath = settings.SUB_PATH.replace('[token]', sub.token);
-    const safeSubPath = subPath.startsWith('/') ? subPath : `/${subPath}`;
-    const subLink = `${authUrl}${safeSubPath}`;
+    const subLink = buildSubscriptionUrl(sub.token, settings.SUB_PATH);
 
     return { 
       id: sub.id,

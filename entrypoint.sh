@@ -9,8 +9,41 @@ set -e
 # Ignore SIGHUP so terminal disconnects or conmon socket events do not terminate PID 1
 trap '' HUP
 
+echo "[Utka] Preparing additive schema changes..."
+# `prisma db push` refuses to add a UNIQUE constraint to a populated table,
+# because it cannot prove existing rows are unique, and its advice is
+# --accept-data-loss — a flag that would also rubber-stamp a genuinely
+# destructive change on some later deploy. The column below is new, so every
+# existing value is NULL and NULLs never collide. Create exactly the index
+# Prisma would create, under the name it expects, so the push finds the
+# finished state instead of asking for a blanket waiver.
+prisma db execute --schema prisma/schema.prisma --stdin <<'SQL' || true
+DO $$
+BEGIN
+  IF to_regclass('"Subscription"') IS NOT NULL THEN
+    ALTER TABLE "Subscription" ADD COLUMN IF NOT EXISTS "tokenKey" TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS "Subscription_tokenKey_key"
+      ON "Subscription" ("tokenKey");
+  END IF;
+END $$;
+SQL
+
 echo "[Utka] Syncing PostgreSQL database schema..."
-prisma db push --skip-generate
+if ! prisma db push --skip-generate > /tmp/utka-dbpush.log 2>&1; then
+    cat /tmp/utka-dbpush.log
+    # The only failure that is safe to start through is the one Prisma describes
+    # as needing --accept-data-loss. That is what an *older* image sees on a
+    # database a newer image already extended: it wants to remove columns it does
+    # not know about. Refusing to start there makes every schema expansion
+    # un-rollback-able, which is worse than running without the schema this build
+    # expects — and the deploy self-check still decides whether the roll is good.
+    if grep -q -- '--accept-data-loss' /tmp/utka-dbpush.log; then
+        echo "[Utka] Database is newer than this build; starting without changing it."
+    else
+        echo "[Utka] Schema sync failed for a reason that is not a rollback; refusing to start."
+        exit 1
+    fi
+fi
 
 ENABLE_CORE="${UTKA_ENABLE_CORE:-${ENABLE_WORKER:-true}}"
 ENABLE_SUB="${UTKA_ENABLE_SUB:-${ENABLE_SUB:-true}}"
