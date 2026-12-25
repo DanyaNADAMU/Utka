@@ -90,6 +90,10 @@ function yamlQuote(val: string): string {
 }
 
 export function renderAwgMihomoProxyBlock(peer: AwgRenderPeer, node: AwgRenderNode): string {
+  // RFC 8200 / Mihomo mipstack rejects IPv6 WireGuard interfaces with MTU < 1280
+  // at stack creation time (0ms dial failure). Server-side TCPMSS clamping still
+  // caps TCP segments to the awg-users link MTU (1100/1200).
+  const mihomoMtu = peer.ipV6 ? Math.max(node.mtu, 1280) : node.mtu;
   const lines = [
     `  - name: ${yamlQuote(node.labelEn)}`,
     '    type: wireguard',
@@ -107,7 +111,7 @@ export function renderAwgMihomoProxyBlock(peer: AwgRenderPeer, node: AwgRenderNo
     '    allowed-ips: ["0.0.0.0/0", "::/0"]',
     '    persistent-keepalive: 25',
     '    udp: true',
-    `    mtu: ${node.mtu}`,
+    `    mtu: ${mihomoMtu}`,
     '    remote-dns-resolve: true',
     '    dns: [1.1.1.1, 1.0.0.1]',
     '    amnezia-wg-option:',

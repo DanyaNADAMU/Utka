@@ -49,6 +49,7 @@
     "awg_rotate_confirm": "Перевыпустить ключи AmneziaWG для этого устройства? Ранее скачанные .conf/QR перестанут работать.",
     "awg_show_qr": "Показать QR-код",
     "awg_download_conf": "Скачать .conf",
+    "awg_download_zip": "Все (.zip)",
     "awg_qr_hint": "Сканируйте в AmneziaWG или AmneziaVPN"
   },
   "admin": {

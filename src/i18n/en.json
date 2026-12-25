@@ -49,6 +49,7 @@
     "awg_rotate_confirm": "Rotate AmneziaWG keys for this device? Previously downloaded .conf/QR profiles will stop working.",
     "awg_show_qr": "Show QR code",
     "awg_download_conf": "Download .conf",
+    "awg_download_zip": "All (.zip)",
     "awg_qr_hint": "Scan in AmneziaWG or AmneziaVPN"
   },
   "admin": {

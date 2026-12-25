@@ -3,8 +3,11 @@ import {
   injectAwgIntoClashYaml,
   parseProtoMode,
   renderAwgClientConf,
+  renderAwgMihomoProxyBlock,
   type AwgYamlItem,
 } from '@/lib/awgConfig';
+import { buildAwgConfFilename } from '@/lib/awgService';
+import { buildZip, crc32 } from '@/lib/awgZip';
 
 const sampleItems: AwgYamlItem[] = [
   {
@@ -142,5 +145,43 @@ describe('awgConfig', () => {
     expect(out).not.toContain('type: vless');
     expect(out).toContain('- name: Proxy');
     expect(out).toContain('- name: AWG (WARP)');
+  });
+
+  it('clamps Mihomo MTU to 1280 when IPv6 is present while preserving .conf MTU', () => {
+    const conf = renderAwgClientConf(sampleItems[1].peer, sampleItems[1].node);
+    expect(conf).toContain('MTU = 1100');
+
+    const blockV6 = renderAwgMihomoProxyBlock(sampleItems[1].peer, sampleItems[1].node);
+    expect(blockV6).toContain('mtu: 1280');
+
+    const blockV4 = renderAwgMihomoProxyBlock(
+      { ...sampleItems[1].peer, ipV6: null },
+      sampleItems[1].node,
+    );
+    expect(blockV4).toContain('mtu: 1100');
+  });
+
+  it('builds short POSIX-valid .conf filenames (<= 15 chars stem)', () => {
+    expect(buildAwgConfFilename('floe', 'WARP')).toBe('floe-warp.conf');
+    expect(buildAwgConfFilename('ice', 'WARP')).toBe('ice-warp.conf');
+    expect(buildAwgConfFilename('berg', 'DIRECT')).toBe('berg.conf');
+    expect(buildAwgConfFilename('glacier', 'DIRECT')).toBe('glacier.conf');
+    const longName = buildAwgConfFilename('very-long-node-slug-name', 'WARP');
+    expect(longName.replace(/\.conf$/, '')).toMatch(/^[a-zA-Z0-9_=+.-]{1,15}$/);
+  });
+
+  it('builds a valid STORE ZIP archive with accurate CRC32', () => {
+    const payload = 'hello-awg';
+    const zip = buildZip([{ name: 'berg.conf', content: payload }]);
+    // Local file header signature
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+    // CRC32 matches known value
+    expect(zip.readUInt32LE(14)).toBe(crc32(Buffer.from(payload, 'utf8')));
+    // Filename and payload embedded verbatim
+    expect(zip.includes(Buffer.from('berg.conf', 'utf8'))).toBe(true);
+    expect(zip.includes(Buffer.from(payload, 'utf8'))).toBe(true);
+    // End of central directory signature at tail
+    expect(zip.readUInt32LE(zip.length - 22)).toBe(0x06054b50);
+    expect(zip.readUInt16LE(zip.length - 12)).toBe(1);
   });
 });
