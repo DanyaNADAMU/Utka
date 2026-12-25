@@ -78,7 +78,7 @@ export function renderAwgClientConf(peer: AwgRenderPeer, node: AwgRenderNode): s
     `PublicKey = ${node.publicKey}`,
     `PresharedKey = ${peer.psk}`,
     `Endpoint = ${node.endpointHost}:${node.endpointPort}`,
-    'AllowedIPs = 0.0.0.0/0, ::/0',
+    `AllowedIPs = ${peer.ipV6 ? '0.0.0.0/0, ::/0' : '0.0.0.0/0'}`,
     'PersistentKeepalive = 25',
     '',
   ];
@@ -108,7 +108,7 @@ export function renderAwgMihomoProxyBlock(peer: AwgRenderPeer, node: AwgRenderNo
     `    public-key: ${yamlQuote(node.publicKey)}`,
     `    private-key: ${yamlQuote(peer.privateKey)}`,
     `    pre-shared-key: ${yamlQuote(peer.psk)}`,
-    '    allowed-ips: ["0.0.0.0/0", "::/0"]',
+    `    allowed-ips: ${peer.ipV6 ? '["0.0.0.0/0", "::/0"]' : '["0.0.0.0/0"]'}`,
     '    persistent-keepalive: 25',
     '    udp: true',
     `    mtu: ${mihomoMtu}`,
