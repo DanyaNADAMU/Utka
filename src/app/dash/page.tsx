@@ -3,11 +3,13 @@ import db from "@/lib/db"
 import { getSettings } from "@/lib/settings";
 import { buildSubscriptionUrl } from "@/lib/subscriptionUrl";
 import { fetchTrafficState } from "@/lib/trafficClient";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import AddDeviceForm from "@/components/AddDeviceForm";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import DeviceActions from "@/components/DeviceActions";
+import AwgDeviceSection from "@/components/AwgDeviceSection";
+import { isAwgCryptoConfigured } from "@/lib/awgCrypto";
 import { QRCodeSVG } from 'qrcode.react'
 import { notFound } from "next/navigation"
 import Link from "next/link";
@@ -42,15 +44,23 @@ export default async function Dashboard() {
     where: { authentikId: session.user.id },
     include: {
       subscriptions: {
-        include: { traffic: true },
+        include: {
+          traffic: true,
+          awgPeers: {
+            include: { awgNode: true },
+            orderBy: { awgNode: { priority: 'asc' } },
+          },
+        },
         orderBy: { createdAt: 'asc' },
       },
     },
   });
 
   const dict = await getDictionary();
+  const locale = await getLocale();
   const settings = await getSettings();
   const deviceModelEnabled = settings.DEVICE_MODEL_ENABLED === 'true';
+  const awgEnabled = isAwgCryptoConfigured() && (await db.awgNode.count({ where: { isActive: true } })) > 0;
 
   if (!dbUser) return notFound();
 
@@ -162,6 +172,23 @@ export default async function Dashboard() {
                             {t.device_last_seen}: {device.lastSeenAt ? device.lastSeenAt.toISOString().replace('T', ' ').slice(0, 16) : t.device_never_seen}
                           </span>
                         </div>
+
+                        {device.state === 'ACTIVE' && (
+                          <AwgDeviceSection
+                            subscriptionId={device.id}
+                            enabled={awgEnabled}
+                            peers={(device.awgPeers ?? [])
+                              .filter((p) => p.awgNode.isActive)
+                              .map((p) => ({
+                                awgNodeId: p.awgNodeId,
+                                slug: p.awgNode.slug,
+                                label: locale === 'ru' ? p.awgNode.labelRu : p.awgNode.labelEn,
+                                egressKind: p.awgNode.egressKind,
+                                exitRegion: p.awgNode.exitRegion,
+                                ipV4: p.ipV4,
+                              }))}
+                          />
+                        )}
                       </div>
 
                       <div className="self-start lg:self-center">

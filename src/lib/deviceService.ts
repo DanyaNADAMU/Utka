@@ -5,6 +5,11 @@ import { generateSubToken, subTokenKey } from '@/lib/subToken';
 import { getSettings } from '@/lib/settings';
 import { sendSubscriptionWebhook } from '@/lib/webhook';
 import { notifyTokenCacheRefresh, refreshTokenCache } from '@/lib/tokenCache';
+import {
+  ensureDeviceAwgPeers,
+  restoreDeviceAwgPeers,
+  withdrawDeviceAwgPeers,
+} from '@/lib/awgService';
 
 /**
  * Device lifecycle for SSO-issued subscriptions.
@@ -168,6 +173,12 @@ export async function createDevice(params: {
   await refreshTokenCache();
   void notifyTokenCacheRefresh();
 
+  try {
+    await ensureDeviceAwgPeers(subscription.id);
+  } catch (err) {
+    console.error(`[deviceService] Failed to provision AWG peers for ${subscription.id}:`, err);
+  }
+
   void sendSubscriptionWebhook({
     event: 'subscription.created',
     subscription: {
@@ -229,6 +240,11 @@ export async function revokeDevice(subscriptionId: string): Promise<DeviceResult
   if (!sub) return { ok: false, error: 'NOT_FOUND' };
 
   await withdrawUuids(subscriptionId);
+  try {
+    await withdrawDeviceAwgPeers(subscriptionId);
+  } catch (err) {
+    console.error(`[deviceService] Failed to withdraw AWG peers for ${subscriptionId}:`, err);
+  }
   await db.subscription.update({
     where: { id: subscriptionId },
     data: { state: 'REVOKED', revokedAt: new Date() },
@@ -252,6 +268,11 @@ export async function suspendDevice(subscriptionId: string): Promise<DeviceResul
   if (sub.state === 'REVOKED') return { ok: false, error: 'REVOKED' };
 
   await withdrawUuids(subscriptionId);
+  try {
+    await withdrawDeviceAwgPeers(subscriptionId);
+  } catch (err) {
+    console.error(`[deviceService] Failed to withdraw AWG peers for ${subscriptionId}:`, err);
+  }
   await db.subscription.update({ where: { id: subscriptionId }, data: { state: 'SUSPENDED' } });
   void notifyTokenCacheRefresh();
   return { ok: true, subscriptionId };
@@ -277,6 +298,12 @@ export async function resumeDevice(subscriptionId: string): Promise<DeviceResult
     } catch (err) {
       console.error(`[deviceService] Failed to restore ${inbound.inboundTag}:`, err);
     }
+  }
+
+  try {
+    await restoreDeviceAwgPeers(subscriptionId);
+  } catch (err) {
+    console.error(`[deviceService] Failed to restore AWG peers for ${subscriptionId}:`, err);
   }
 
   // Resuming is also the confirmation: the user saw why the device was paused and

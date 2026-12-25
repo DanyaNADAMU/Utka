@@ -5,6 +5,8 @@ import { putRawPayload } from '@/lib/rawPayloadCache';
 import { decideUaPin, identifyClient } from '@/lib/clientIdentity';
 import { suspendDevice } from '@/lib/deviceService';
 import { sendSubscriptionWebhook } from '@/lib/webhook';
+import { injectAwgIntoClashYaml, parseProtoMode } from '@/lib/awgConfig';
+import { ensureDeviceAwgPeers, getDeviceAwgYamlItems } from '@/lib/awgService';
 import type { ProcessSubResult, SubscriptionContext } from '@/lib/subscriptionTypes';
 
 /**
@@ -302,9 +304,35 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
   });
 
   // --- Clash/Sing-box conversion: hand the payload over, do not re-enter ---
+  const protoMode = parseProtoMode(parsedUrl.searchParams.get('proto'));
   if (!isRawRequest) {
     const forceClash = isYamlRequest;
     const target = forceClash ? 'clash' : 'auto';
+
+    let awgItems: Awaited<ReturnType<typeof getDeviceAwgYamlItems>> = [];
+    if (protoMode !== 'vless') {
+      try {
+        await ensureDeviceAwgPeers(sub.id);
+        awgItems = await getDeviceAwgYamlItems(sub.id);
+      } catch (err) {
+        console.error('[Sub] Failed to load AWG peers for subscription:', err);
+      }
+    }
+
+    if (protoMode === 'awg' && awgItems.length > 0) {
+      const awgOnlyYaml = injectAwgIntoClashYaml('', awgItems, 'awg');
+      const encodedName = encodeURIComponent(profileName);
+      const ext = forceClash ? '.yaml' : '';
+      return {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/yaml; charset=utf-8',
+          'profile-title': profileName,
+          'Content-Disposition': `attachment; filename="${encodedName}${ext}"; filename*=utf-8''${encodedName}${ext}`,
+        },
+        body: awgOnlyYaml,
+      };
+    }
 
     const subInternalUrl = process.env.SUB_INTERNAL_URL || process.env.SUB_URL || 'http://127.0.0.1:8008';
     const subconverterUrl = process.env.SUBCONVERTER_URL || 'http://127.0.0.1:25500';
@@ -321,7 +349,10 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
     try {
       const subRes = await fetch(convertUrl, { headers: { 'User-Agent': userAgent } });
       if (subRes.ok) {
-        const converted = (await subRes.text()).replace(/client-fingerprint: random/g, 'client-fingerprint: chrome');
+        let converted = (await subRes.text()).replace(/client-fingerprint: random/g, 'client-fingerprint: chrome');
+        if (protoMode === 'all' && awgItems.length > 0 && /^proxies:\s*$/m.test(converted) && /^proxy-groups:\s*$/m.test(converted)) {
+          converted = injectAwgIntoClashYaml(converted, awgItems, 'all');
+        }
         const contentType = subRes.headers.get('content-type') || 'text/plain; charset=utf-8';
         const encodedName = encodeURIComponent(profileName);
         const ext = forceClash ? '.yaml' : '';

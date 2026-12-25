@@ -39,8 +39,9 @@ ENV NEXT_PUBLIC_BASE_PATH=${BASE_PATH}
 RUN addgroup --system --gid 65532 nodejs
 RUN adduser --system --uid 65532 nextjs
 
-# Install Prisma CLI globally to run db push on startup
-RUN npm install -g prisma@6.19.3
+# Install openssh-client for locked-down awg-users peer sync (Variant C, FMJPNC)
+# and Prisma CLI globally to run db push on startup
+RUN apk add --no-cache openssh-client && npm install -g prisma@6.19.3
 
 COPY --from=builder /app/public ./public
 # Copy Prisma schema

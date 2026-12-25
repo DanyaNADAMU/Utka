@@ -52,6 +52,7 @@ model Subscription {
   uuidHistory        UuidHistory[]
   uuidTrafficLogs    UuidTrafficLog[]
   uuidTrafficHistory UuidTrafficHistory[]
+  awgPeers           DeviceAwgPeer[]
 
   @@index([state])
 }
@@ -224,4 +225,66 @@ model Setting {
   key       String   @unique
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// Isolated user-facing AmneziaWG 3.1 server node (Stage 2, Task FMJPNC).
+// headerProtectionKeyEnc is encrypted at rest with AES-256-GCM (AWG_KEY_ENC_KEY).
+model AwgNode {
+  id                     String          @id @default(uuid())
+  slug                   String          @unique // floe | berg | ice | glacier
+  name                   String
+  labelEn                String
+  labelRu                String
+  endpointHost           String
+  endpointPort           Int             @default(5555)
+  publicKey              String
+  headerProtectionKeyEnc String
+  subnetV4               String          // e.g. 10.67.1.0/24
+  subnetV6               String?         // e.g. 2a09:e683:7:122:67::/80
+  exitRegion             String          // Frankfurt | Moscow
+  egressKind             EgressKind      @default(WARP)
+  mtu                    Int             @default(1200)
+  jc                     Int             @default(8)
+  jmin                   Int             @default(20)
+  jmax                   Int             @default(80)
+  s1                     Int             @default(48)
+  s2                     Int             @default(48)
+  s3                     Int             @default(48)
+  s4                     Int             @default(48)
+  h1                     Int             @default(1)
+  h2                     Int             @default(2)
+  h3                     Int             @default(3)
+  h4                     Int             @default(4)
+  contentPaddingAddition String          @default("16-64")
+  disableCookies         Boolean         @default(true)
+  randomTrailers         Boolean         @default(false)
+  sshHost                String
+  sshPort                Int             @default(22)
+  sshUser                String          @default("awg-sync")
+  isActive               Boolean         @default(true)
+  priority               Int             @default(0)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  peers                  DeviceAwgPeer[]
+}
+
+// Variant C client AmneziaWG peer bound to one SSO device (Subscription).
+// privateKeyEnc and pskEnc are encrypted at rest with AES-256-GCM (AWG_KEY_ENC_KEY,
+// stored outside PostgreSQL in VaultWarden/env). Never used for server mesh awg0.
+model DeviceAwgPeer {
+  id             String       @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  awgNodeId      String
+  awgNode        AwgNode      @relation(fields: [awgNodeId], references: [id], onDelete: Cascade)
+  publicKey      String       @unique
+  privateKeyEnc  String
+  pskEnc         String
+  ipV4           String
+  ipV6           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([subscriptionId, awgNodeId])
+  @@unique([awgNodeId, ipV4])
 }

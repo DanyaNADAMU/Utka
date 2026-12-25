@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **AmneziaWG 3.1 Variant C Integration (`AwgNode`, `DeviceAwgPeer`, `awgCrypto`, `awgConfig`, `awgSync`, `awgService`, `/dash`)**: stores per-device client private keys and PSKs encrypted at rest with AES-256-GCM (`AWG_KEY_ENC_KEY`, outside PostgreSQL), syncs public keys/PSKs to isolated `awg-users` nodes via locked-down forced-command SSH (`awg-sync`), injects `amnezia-wg-option` v3 directly into Clash/Mihomo YAML after `subconverter` (which strips `amnezia-wg-option`), supports `?proto=vless|awg`, and adds `.conf` download, QR modal, and key rotation in `/dash`. `LEGACY` subscriptions remain untouched.
 - **Parallel Utka v2 Portal (`/v2`, ADR-0019)**: Added `BASE_PATH` build-time/runtime support (`Dockerfile`, `next.config.ts`, `src/proxy.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/auth.ts`), dual CI image build (`build-v2` with `BASE_PATH=/v2`), typed `NodeInbound` Prisma model with admin server actions (`upsertNodeInbound`/`deleteNodeInbound`), unified `src/lib/nodeInboundPolicy.ts` replacing hardcoded client inbound tags, and `?view=user|admin` support for minimalist Clash Meta subscriptions.
 
 ### Security
