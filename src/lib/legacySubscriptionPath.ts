@@ -58,18 +58,32 @@ export async function legacySubscriptionPath(ctx: SubscriptionContext): Promise<
   const profileName = sub.name || 'Utka';
   const isAdmin = sub.user?.role === 'ADMIN';
 
-  // Active tags and active nodes sync — keep LEGACY strictly isolated from static v2 nodes (Ice/Berg).
+  // Active tags and active nodes sync — keep LEGACY strictly isolated from static v2 nodes (Ice/Berg)
+  // and from v2-only inbound tags registered in NodeInbound (e.g. vless-floe-*-v2, vless-glacier-*).
   const activeInboundTags = await getClientInboundTags();
   const activeNodes = await db.node.findMany({
     where: { isActive: true, apiHost: { notIn: ['', 'static', 'none'] } },
   });
   const activeNodeMap = new Map(activeNodes.map(n => [n.id, n]));
+  const v2NodeInbounds = await db.nodeInbound.findMany({
+    select: { nodeId: true, inboundTag: true },
+  });
+  const v2TagsByNode = new Map<string, Set<string>>();
+  for (const row of v2NodeInbounds) {
+    let tagsForNode = v2TagsByNode.get(row.nodeId);
+    if (!tagsForNode) {
+      tagsForNode = new Set<string>();
+      v2TagsByNode.set(row.nodeId, tagsForNode);
+    }
+    tagsForNode.add(row.inboundTag);
+  }
 
   // Cache node inbound tags
   const nodeTagsCache = new Map<string, string[]>();
   for (const node of activeNodes) {
-    const tags = await getNodeInboundTags(node, activeInboundTags);
-    nodeTagsCache.set(node.id, tags);
+    const rawTags = await getNodeInboundTags(node, activeInboundTags);
+    const excluded = v2TagsByNode.get(node.id);
+    nodeTagsCache.set(node.id, excluded ? rawTags.filter((tag) => !excluded.has(tag)) : rawTags);
   }
 
   // 1. Create missing inbounds for active nodes

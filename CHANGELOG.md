@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Legacy Inbound Isolation (`src/lib/legacySubscriptionPath.ts`)**: excluded v2-only `NodeInbound` tags on shared dynamic nodes (`Main Server`, `Floe Frankfurt`) from `LEGACY` admin discovery and stale cleanup so existing `LEGACY` subscriptions never receive or lose routes when Stage 1g `vless-glacier-*` / `vless-floe-*-v2` endpoints are configured.
 - **CLI Issuer (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`)**: the device flow reads `AUTHENTIK_CLI_ISSUER` instead of the panel's issuer. The two are different Authentik applications, and the audience check would reject every token issued by the wrong one.
 - **Rollback Across a Schema Expansion (`entrypoint.sh`)**: when the database is newer than the build, Prisma asks for `--accept-data-loss`; the entrypoint now starts instead of refusing, so rolling back to a previous image stays possible. Any other schema-sync failure still stops the container.
 - **Additive Unique Index (`entrypoint.sh`)**: the container prepares the new `Subscription.tokenKey` column and its unique index before `prisma db push`. Without it the push refuses a UNIQUE constraint on a populated table and the service never starts; the only alternative it offers is `--accept-data-loss`, which would also approve a genuinely destructive change later.
