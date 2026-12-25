@@ -14,6 +14,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Admin Action Authorization**: Added `auth()` + `role === 'ADMIN'` checks and WS path validation to `upsertNodeInbound` and `deleteNodeInbound`.
 - **Dependency Audit**: Bumped transitive `cross-spawn` to `7.1.2` to clear critical `npm audit` findings.
 
+### Fixed
+
+- **CLI Issuer (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`)**: the device flow reads `AUTHENTIK_CLI_ISSUER` instead of the panel's issuer. The two are different Authentik applications, and the audience check would reject every token issued by the wrong one.
+- **Rollback Across a Schema Expansion (`entrypoint.sh`)**: when the database is newer than the build, Prisma asks for `--accept-data-loss`; the entrypoint now starts instead of refusing, so rolling back to a previous image stays possible. Any other schema-sync failure still stops the container.
+- **Additive Unique Index (`entrypoint.sh`)**: the container prepares the new `Subscription.tokenKey` column and its unique index before `prisma db push`. Without it the push refuses a UNIQUE constraint on a populated table and the service never starts; the only alternative it offers is `--accept-data-loss`, which would also approve a genuinely destructive change later.
+- **Deploy Workflow Inputs (`.github/workflows/build.yml`, `.github/workflows/release.yml`)**: the shared deploy workflow now requires an explicit `environment`, so both callers pass `staging` or `production`. Without it the whole run fails at startup with an invalid-workflow error and no job ever starts.
+
+### Added
+- **Client Pinning (`src/lib/clientIdentity.ts`)**: a User-Agent is reduced to family and platform (version discarded) and compared with the identity pinned on the first fetch. `UA_PIN_MODE` chooses `off`, `alert` (record a dashboard card and a `device.pending` webhook) or `enforce` (pause the device until the owner confirms). Confirming on resume adopts the new identity.
+- **Concurrent-Address Limit (`src/lib/deviceSessions.ts`, `src/lib/ipLimitMonitor.ts`)**: `utka-core` reads Xray's online-address report (`GetUsersStats`), collapses IPv6 to /64, counts distinct addresses per device in a ten-minute window and notifies first. A device is paused only if the excess survives the grace period; a node that does not answer is never treated as "nobody online".
+- **Pending Cards (`src/app/dash/page.tsx`, `src/components/DeviceActions.tsx`)**: a flagged device shows why and offers a single confirmation that both resumes it and adopts the client identity that was seen.
+- **Online Statistics (`xray/config.json`)**: `statsUserOnline` is enabled so the concurrent-address check has data to work from.
+
+### Documentation
+
+- `docs/en/README.md` and `docs/ru/README.md` describe the device model, the four states, `utka device add` and the two policy switches.
+
+- **Device Enrollment for Browserless Hosts (`src/app/api/v1/auth/info`, `src/app/api/v1/devices/enroll`, `src/cli/deviceFlow.ts`)**: RFC 8628 device authorization against Authentik followed by a single enrollment call. The access token is verified and dropped; the machine keeps only an opaque Utka token, so no identity-provider credential ever lands in a proxy configuration.
+- **OIDC Validation (`src/lib/oidc.ts`)**: hand-rolled, fail-closed verification of `alg`, signature, `iss`, `aud`, `exp` and `nbf` against the provider's JWKS, with one forced key refresh for rotation.
+- **Device Settings Screen (`src/app/admin/settings/page.tsx`)**: the device model, per-user limit, pinning mode, concurrent-address limit, CLI escape hatch and the Authentik sweep are editable from the panel instead of only through SQL.
+- **Device Issuance (`src/lib/deviceService.ts`, `src/app/dash/actions.ts`)**: `createDevice` mints a six-word token, provisions the device's inbounds immediately and enforces `MAX_DEVICES_PER_USER`; `revokeDevice`, `suspendDevice` and `resumeDevice` remove or restore every UUID, including pending rotations, so a revoke does not leave a working credential behind.
+- **Device Delivery Path (`src/lib/deviceSubscriptionPath.ts`)**: ACTIVE subscriptions get their own path that never changes topology on a GET — inbounds are decided at issuance — while keeping UUID rotation per fetch.
+- **Clash Hand-off (`src/lib/rawPayloadCache.ts`, `src/sub.ts`)**: the payload is rendered once and parked under a one-shot id for the converter, so a Clash request no longer rotates UUIDs twice or records `127.0.0.1` as the device address.
+- **Abuse Limits (`src/lib/subRateLimit.ts`)**: per-token bucket plus a per-address 404 budget, so a scan is refused without a database query while a revoked device polling normally never blocks its own network.
+- **Key Cache (`src/lib/tokenCache.ts`)**: known keys warmed at start, refreshed by a three-second watermark and by an internal notification after every write.
+- **Identity Sweep (`src/lib/authentikSync.ts`)**: `utka-core` revokes devices of accounts deactivated or moved to `Guests` in Authentik; a provider outage revokes nobody.
+- **Portal Device List (`src/app/dash/page.tsx`, `src/components/AddDeviceForm.tsx`, `src/components/DeviceActions.tsx`)**: users see their devices, add one, and revoke or resume it; every action re-checks ownership.
+
+### Changed
+- **Login Provisions Only Without the Device Model (`src/auth.ts`)**: with `DEVICE_MODEL_ENABLED=true`, signing in creates the account and syncs its role, nothing else — a working subscription for anyone who logged in also silently consumed a device slot. With the flag off the previous auto-provisioning runs unchanged, so the switch is a real rollback.
+- **Admin Token Regeneration (`src/app/admin/users/actions.ts`)**: regenerating mints a six-word token, updates its lookup key and invalidates the delivery cache immediately.
+- **Manual Provisioning (`src/app/admin/users/actions.ts`, `src/cli/utka.ts`)**: creating an account by hand from the panel is refused while the device model is on, and `utka user add` requires `ALLOW_CLI_PROVISION=true` as a deliberate break-glass action.
+
+- **Subscription Token Primitives (`src/lib/subToken.ts`, `src/lib/bip39English.ts`, `scripts/gen-bip39-wordlist.sh`)**: Six-word BIP39 tokens with a normalised lookup key, separator/case/look-alike folding and four-letter-prefix abbreviation expansion. The wordlist is vendored and pinned by SHA-256 so the token space cannot change silently.
+- **Device State Columns (`prisma/schema.prisma`)**: `Subscription` gained `tokenKey` (unique, null for legacy rows), `state` (default `LEGACY`), `deviceLabel`, `createdVia`, UA/last-seen audit fields and `revokedAt`, plus an index on `state`.
+- **Device Model Settings (`src/lib/settings.ts`)**: `DEVICE_MODEL_ENABLED`, `MAX_DEVICES_PER_USER`, `UA_PIN_MODE`, `MAX_CONCURRENT_IPS` and `ALLOW_CLI_PROVISION`, all defaulting to today's behaviour.
+
+### Changed
+- **Subscription Routing (`src/lib/subscriptionHandler.ts`, `src/lib/legacySubscriptionPath.ts`)**: `processSubscription` now only resolves the token, loads the row and dispatches on `Subscription.state`. The previous implementation moved verbatim into `legacySubscriptionPath`, so every existing subscription still executes exactly the old code — including UUID rotation and inbound provisioning — while new states cannot reach it.
+- **Subscription Link Origin (`src/lib/subscriptionUrl.ts`)**: Panel and admin links are built from `SUB_BASE_URL`, falling back to `BASE_DOMAIN` and then `AUTH_URL`, instead of always using the panel origin. This is what lets the web panel live on `dash.` while subscriptions stay on the apex domain.
+- **Log Hygiene (`src/lib/subscriptionHandler.ts`)**: The per-request debug line no longer prints the subscription URL, which embedded a working credential in logs.
+
+### Fixed
+- **Revoked Users Resurrected by Reconciliation (`src/lib/xray.ts`)**: `syncNodeUsers` now filters on `subscription.state in ('ACTIVE', 'LEGACY')`. Previously it loaded every inbound row, so the 60-second reconciler re-added revoked and suspended users to Xray and silently undid their removal.
+
 ## [v1.3.2] - 2026-12-01
 
 ### Added

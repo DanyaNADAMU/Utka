@@ -12,6 +12,9 @@ vi.mock('@/lib/db', () => ({
       findUnique: vi.fn().mockResolvedValue(null),
     },
     subscription: {
+      // The router resolves word tokens by normalised key first and only then
+      // falls back to the legacy exact-token column.
+      findFirst: vi.fn().mockResolvedValue(null),
       findUnique: vi.fn().mockResolvedValue(null),
     },
     node: {
@@ -110,6 +113,35 @@ describe('dash-sub service', () => {
       expect(config).toContain('clash_mode=rule');
     } finally {
       process.env.CONFIG_INI_PATH = originalConfigIniPath;
+    }
+  });
+
+  it('getConfigIniContent isolates legacy, user, and admin config paths', async () => {
+    const fs = await import('fs/promises');
+    const os = await import('os');
+    const path = await import('path');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'utka-cfg-'));
+    const legacyFile = path.join(dir, 'legacy.ini');
+    const userFile = path.join(dir, 'user.ini');
+    const adminFile = path.join(dir, 'admin.ini');
+    await fs.writeFile(legacyFile, '[custom]\nlegacy=1\n');
+    await fs.writeFile(userFile, '[custom]\nuser=1\n');
+    await fs.writeFile(adminFile, '[custom]\nadmin=1\n');
+    const prevLegacy = process.env.CONFIG_INI_LEGACY_PATH;
+    const prevUser = process.env.CONFIG_INI_PATH;
+    const prevAdmin = process.env.CONFIG_INI_ADMIN_PATH;
+    process.env.CONFIG_INI_LEGACY_PATH = legacyFile;
+    process.env.CONFIG_INI_PATH = userFile;
+    process.env.CONFIG_INI_ADMIN_PATH = adminFile;
+    try {
+      expect(await getConfigIniContent('legacy')).toContain('legacy=1');
+      expect(await getConfigIniContent('user')).toContain('user=1');
+      expect(await getConfigIniContent('admin')).toContain('admin=1');
+    } finally {
+      if (prevLegacy === undefined) delete process.env.CONFIG_INI_LEGACY_PATH; else process.env.CONFIG_INI_LEGACY_PATH = prevLegacy;
+      if (prevUser === undefined) delete process.env.CONFIG_INI_PATH; else process.env.CONFIG_INI_PATH = prevUser;
+      if (prevAdmin === undefined) delete process.env.CONFIG_INI_ADMIN_PATH; else process.env.CONFIG_INI_ADMIN_PATH = prevAdmin;
+      await fs.rm(dir, { recursive: true, force: true });
     }
   });
 });
