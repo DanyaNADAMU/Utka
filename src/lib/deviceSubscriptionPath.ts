@@ -110,9 +110,12 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
 
     const nodeLinks = [];
     for (const inbound of visibleInbounds) {
+      const linkUuid = isStaticNode(inbound.node) && inbound.node.adminUuid
+        ? inbound.node.adminUuid
+        : inbound.xrayUuid;
       const vlessLink = await buildClientLink(
         inbound.inboundTag,
-        inbound.xrayUuid,
+        linkUuid,
         `${profileName} - ${inbound.node.name}`,
         inbound.node.address,
         inbound.node.port,
@@ -231,7 +234,9 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
   const expiresAt = new Date(Date.now() + expireMinutes * 60 * 1000);
 
   for (const inbound of visibleInbounds) {
-    let currentUuid = inbound.xrayUuid;
+    let currentUuid = isStaticNode(inbound.node) && inbound.node.adminUuid
+      ? inbound.node.adminUuid
+      : inbound.xrayUuid;
     let rotated = false;
 
     if (!isStaticNode(inbound.node)) {

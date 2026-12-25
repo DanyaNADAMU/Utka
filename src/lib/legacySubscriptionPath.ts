@@ -58,9 +58,11 @@ export async function legacySubscriptionPath(ctx: SubscriptionContext): Promise<
   const profileName = sub.name || 'Utka';
   const isAdmin = sub.user?.role === 'ADMIN';
 
-  // Active tags and active nodes sync
+  // Active tags and active nodes sync — keep LEGACY strictly isolated from static v2 nodes (Ice/Berg).
   const activeInboundTags = await getClientInboundTags();
-  const activeNodes = await db.node.findMany({ where: { isActive: true } });
+  const activeNodes = await db.node.findMany({
+    where: { isActive: true, apiHost: { notIn: ['', 'static', 'none'] } },
+  });
   const activeNodeMap = new Map(activeNodes.map(n => [n.id, n]));
 
   // Cache node inbound tags

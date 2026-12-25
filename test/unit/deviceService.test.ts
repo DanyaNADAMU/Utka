@@ -150,6 +150,34 @@ describe('createDevice', () => {
     ]);
   });
 
+  it('assigns unique placeholder xrayUuid rows across multiple static inbounds', async () => {
+    db.node.findMany.mockResolvedValue([
+      {
+        id: 'node-ice',
+        name: 'Ice',
+        address: 'ice.nada.mu',
+        port: 443,
+        apiHost: 'static',
+        adminUuid: 'shared-static-uuid',
+        isMaster: false,
+        isActive: true,
+        inboundSettings: null,
+        nodeInbounds: [
+          { id: 'ni-ice-direct', inboundTag: 'vless-ws-direct', autoEligible: true, isDebug: false },
+          { id: 'ni-ice-warp', inboundTag: 'vless-ws-warp', autoEligible: true, isDebug: false },
+        ],
+      },
+    ]);
+
+    const result = await createDevice({ userId: 'user-1', role: 'USER' });
+    expect(result.ok).toBe(true);
+    const uuids = db.subscriptionInbound.create.mock.calls.map((call) => call[0].data.xrayUuid);
+    expect(uuids).toHaveLength(2);
+    expect(new Set(uuids).size).toBe(2);
+    expect(uuids).not.toContain('shared-static-uuid');
+    expect(addVlessUser).not.toHaveBeenCalled();
+  });
+
   it('does not push a static node into Xray', async () => {
     db.node.findMany.mockResolvedValue([{ ...masterNode, apiHost: 'static' }]);
     await createDevice({ userId: 'user-1' });
