@@ -279,7 +279,9 @@ export async function getDeviceAwgYamlItems(subscriptionId: string): Promise<Awg
  */
 export function buildAwgConfFilename(slug: string, egressKind: string): string {
   const cleanSlug = slug.replace(/[^a-zA-Z0-9_.-]+/g, '');
-  const suffix = egressKind === 'WARP' ? '-warp' : '';
+  // Relay slugs (e.g. "berg-floe", "glacier-ice") already identify their exit;
+  // appending "-warp" would truncate "glacier-floe-warp" to "glacier-floe-wa".
+  const suffix = egressKind === 'WARP' && !cleanSlug.includes('-') ? '-warp' : '';
   const stem = `${cleanSlug}${suffix}`.slice(0, 15).replace(/[.-]+$/, '') || 'awg';
   return `${stem}.conf`;
 }

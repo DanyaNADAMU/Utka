@@ -175,6 +175,10 @@ describe('awgConfig', () => {
     expect(buildAwgConfFilename('ice', 'WARP')).toBe('ice-warp.conf');
     expect(buildAwgConfFilename('berg', 'DIRECT')).toBe('berg.conf');
     expect(buildAwgConfFilename('glacier', 'DIRECT')).toBe('glacier.conf');
+    expect(buildAwgConfFilename('berg-floe', 'WARP')).toBe('berg-floe.conf');
+    expect(buildAwgConfFilename('berg-ice', 'WARP')).toBe('berg-ice.conf');
+    expect(buildAwgConfFilename('glacier-floe', 'WARP')).toBe('glacier-floe.conf');
+    expect(buildAwgConfFilename('glacier-ice', 'WARP')).toBe('glacier-ice.conf');
     const longName = buildAwgConfFilename('very-long-node-slug-name', 'WARP');
     expect(longName.replace(/\.conf$/, '')).toMatch(/^[a-zA-Z0-9_=+.-]{1,15}$/);
   });
