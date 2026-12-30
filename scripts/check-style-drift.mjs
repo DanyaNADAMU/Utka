@@ -31,6 +31,16 @@ const SKIP = [
   /^src\/app\/styles\/tokens\.css$/,
   // Tests may assert on a class name on purpose (cn() precedence, for example).
   /^test\//,
+  // The subscription portal and the 404 fallback are HTML strings rendered
+  // without a build step; they are the next pull request, not this one.
+  /^src\/lib\/subPageTemplate\.ts$/,
+  /^src\/proxy\.ts$/,
+  // Vendored shadcn files this panel does not import. They are replaced by the
+  // Design primitives when the panel adopts them, not restyled twice.
+  /^src\/components\/ui\//,
+  // Generated CLI bundle: an esbuild artifact of src/cli and src/lib, which
+  // embeds a third-party QR renderer's default colours.
+  /^bin\/utka\.js$/,
   /^\.next\//,
   /^node_modules\//,
 ];

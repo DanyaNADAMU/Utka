@@ -38,8 +38,8 @@ export default function NavigationProgress() {
   if (!loading) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 h-1 overflow-hidden bg-slate-950/20">
-      <div className="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-emerald-400 animate-pulse w-full origin-left transition-all duration-300" />
+    <div className="fixed top-0 left-0 right-0 z-50 h-1 overflow-hidden bg-background">
+      <div className="h-full bg-gradient-to-r from-primary via-primary/60 to-primary animate-pulse w-full origin-left transition-all duration-300" />
     </div>
   );
 }

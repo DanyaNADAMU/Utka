@@ -42,10 +42,10 @@ export default function TrafficTableUI({
   const dict = useTranslation();
 
   return (
-    <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+    <div className="p-6 bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-slate-200 flex items-center">
-          <Network className="w-5 h-5 mr-2 text-blue-400" />
+        <h2 className="text-lg font-semibold text-foreground flex items-center">
+          <Network className="w-5 h-5 mr-2 text-primary" />
           {title}
         </h2>
       </div>
@@ -53,7 +53,7 @@ export default function TrafficTableUI({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse whitespace-nowrap">
           <thead>
-            <tr className="border-b border-slate-800 text-slate-400 text-sm">
+            <tr className="border-b border-border text-muted-foreground text-sm">
               <th className="pb-3 px-4 font-medium">{dict.admin.dash.direction}</th>
               <th className="pb-3 px-4 font-medium">{dict.admin.users.table.speed}</th>
               <th className="pb-3 px-4 font-medium">{dict.admin.users.table.last_5s}</th>
@@ -63,9 +63,9 @@ export default function TrafficTableUI({
               <th className="pb-3 px-4 font-medium">{dict.admin.users.table.all_time}</th>
             </tr>
           </thead>
-          <tbody className="text-sm text-slate-300">
-            <tr className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors">
-              <td className="py-4 px-4 font-medium text-emerald-400 flex items-center">
+          <tbody className="text-sm text-foreground">
+            <tr className="border-b border-border hover:bg-muted transition-colors">
+              <td className="py-4 px-4 font-medium text-primary flex items-center">
                 <ArrowDown className="w-4 h-4 mr-1" /> {dict.common?.downloaded || dict.admin.users.table.downloaded || 'Download'}
               </td>
               <td className="py-4 px-4">{formatSpeed(traffic.speedDown)}</td>
@@ -75,8 +75,8 @@ export default function TrafficTableUI({
               <td className="py-4 px-4">{formatBytes(traffic.last1moDown)}</td>
               <td className="py-4 px-4">{formatBytes(traffic.totalDown)}</td>
             </tr>
-            <tr className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors">
-              <td className="py-4 px-4 font-medium text-blue-400 flex items-center">
+            <tr className="border-b border-border hover:bg-muted transition-colors">
+              <td className="py-4 px-4 font-medium text-primary flex items-center">
                 <ArrowUp className="w-4 h-4 mr-1" /> {dict.common?.uploaded || dict.admin.users.table.uploaded || 'Upload'}
               </td>
               <td className="py-4 px-4">{formatSpeed(traffic.speedUp)}</td>
@@ -86,8 +86,8 @@ export default function TrafficTableUI({
               <td className="py-4 px-4">{formatBytes(traffic.last1moUp)}</td>
               <td className="py-4 px-4">{formatBytes(traffic.totalUp)}</td>
             </tr>
-            <tr className="hover:bg-slate-800/30 transition-colors font-semibold">
-              <td className="py-4 px-4 text-purple-400 flex items-center">
+            <tr className="hover:bg-muted transition-colors font-semibold">
+              <td className="py-4 px-4 text-muted-foreground flex items-center">
                 <Activity className="w-4 h-4 mr-1" /> {dict.admin.users.table.total || 'Total'}
               </td>
               <td className="py-4 px-4">{formatSpeed(Number(traffic.speedDown) + Number(traffic.speedUp))}</td>

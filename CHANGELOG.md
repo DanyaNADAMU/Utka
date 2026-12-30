@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The panel renders the park's tokens instead of a hand-written palette.**
+  504 palette literals across 33 files (`slate-*`, `emerald-*`, `cyan-*`, `red-*`,
+  `amber-*` and the rest) are now semantic classes: `bg-background`, `bg-card`,
+  `bg-muted`, `border-border`, `text-foreground`, `text-muted-foreground`,
+  `bg-primary`, `bg-success`, `text-warning`, `text-destructive`. The two accents
+  the panel used to run in parallel (emerald and cyan) collapse into one, which is
+  what made it look unlike the rest of the park.
+- **The theme follows the system preference**, with a switch beside the language
+  switch (`◐`/`◑`). The class is set before first paint from the park cookie,
+  `localStorage` or `prefers-color-scheme`, in that order, so there is no white
+  flash on a slow link. Both themes come from the same tokens.
+- **The 404 page is a page again**: it was an inline-styled white screen that
+  flashed on dark displays, with no way back.
+- **Chart colours are tokens** (`var(--primary)`, `var(--success)`,
+  `var(--muted-foreground)`) instead of hard-coded hex, and the tooltip follows
+  the theme.
+
+### Added
+- **`ThemeSwitcher`**, and `NEXT_PUBLIC_THEME_COOKIE_DOMAIN` to share the choice
+  across `*.nada.mu` when a deployment wants it.
+
+### Changed
+- **`scripts/check-style-drift.mjs` now fails on any palette literal**
+  (`--enforce` in CI). The allowlist is explicit: the subscription portal and the
+  middleware 404 (next pull request), unused vendored shadcn files, the generated
+  CLI bundle, and tests that assert on class names.
+
 ### Added
 - **The park's design tokens in the web panel** (`src/app/styles/tokens.css`,
   pinned in `DESIGN_PIN`): one semantic palette for light and dark, copied from

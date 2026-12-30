@@ -130,31 +130,31 @@ export default function NodeDetailClient({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-6 rounded-2xl shadow-xl">
         <div className="flex items-center space-x-4">
           <Link
             href="/admin/nodes"
-            className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors"
+            className="p-2.5 bg-muted hover:bg-secondary text-foreground rounded-xl transition-colors"
           >
             <ArrowLeft size={20} />
           </Link>
           <div>
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-white">{node.name}</h1>
+              <h1 className="text-2xl font-bold text-foreground">{node.name}</h1>
               {isMasterNode && (
-                <span className="px-2.5 py-0.5 text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full">
+                <span className="px-2.5 py-0.5 text-xs font-semibold bg-muted text-muted-foreground border border-primary/40 rounded-full">
                   Master
                 </span>
               )}
             </div>
-            <div className="flex items-center space-x-4 text-sm text-slate-400 mt-1">
+            <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-1">
               <span className="flex items-center space-x-1.5">
-                <Server size={14} className="text-slate-500" />
+                <Server size={14} className="text-muted-foreground" />
                 <span className="font-mono">{node.address}:{node.port}</span>
               </span>
               <span className="flex items-center space-x-2">
-                <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]'}`}></div>
-                <span className={isOnline ? 'text-emerald-400' : 'text-red-400'}>
+                <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-primary shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.5)]'}`}></div>
+                <span className={isOnline ? 'text-primary' : 'text-destructive'}>
                   {isOnline ? 'Online' : 'Offline'}
                 </span>
               </span>
@@ -166,7 +166,7 @@ export default function NodeDetailClient({
             type="button"
             onClick={handleSyncUsers}
             disabled={isSyncing}
-            className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition-all disabled:opacity-50 font-medium"
+            className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-primary text-primary hover:bg-primary/90 border border-primary transition-all disabled:opacity-50 font-medium"
           >
             <RefreshCw size={18} className={isSyncing ? 'animate-spin' : ''} />
             <span>{dict.admin?.nodes?.sync_users || 'Sync Users'}</span>
@@ -175,7 +175,7 @@ export default function NodeDetailClient({
             <button
               onClick={handleDelete}
               disabled={isPending}
-              className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-all disabled:opacity-50 font-medium"
+              className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-destructive text-destructive hover:bg-destructive border border-destructive transition-all disabled:opacity-50 font-medium"
             >
               <Trash2 size={18} />
               <span>{dict.admin.nodes.delete_node || 'Delete Node'}</span>
@@ -185,13 +185,13 @@ export default function NodeDetailClient({
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-slate-800">
+      <div className="flex space-x-2 border-b border-border">
         <button
           onClick={() => setActiveTab('general')}
           className={`flex items-center space-x-2 px-6 py-3 font-medium transition-colors border-b-2 ${
             activeTab === 'general'
-              ? 'text-cyan-400 border-cyan-400'
-              : 'text-slate-400 border-transparent hover:text-slate-300 hover:border-slate-700'
+              ? 'text-primary border-primary'
+              : 'text-muted-foreground border-transparent hover:text-foreground hover:border-border'
           }`}
         >
           <Settings size={18} />
@@ -201,8 +201,8 @@ export default function NodeDetailClient({
           onClick={() => setActiveTab('config')}
           className={`flex items-center space-x-2 px-6 py-3 font-medium transition-colors border-b-2 ${
             activeTab === 'config'
-              ? 'text-emerald-400 border-emerald-400'
-              : 'text-slate-400 border-transparent hover:text-slate-300 hover:border-slate-700'
+              ? 'text-primary border-primary'
+              : 'text-muted-foreground border-transparent hover:text-foreground hover:border-border'
           }`}
         >
           <Terminal size={18} />
@@ -211,45 +211,45 @@ export default function NodeDetailClient({
       </div>
 
       {/* Content */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
         {activeTab === 'general' ? (
           <form onSubmit={handleSubmit} className="p-8 space-y-8">
             <div>
-              <h3 className="text-lg font-semibold text-white mb-4">{dict.admin.nodes.form?.basic_info || 'Basic Information'}</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-950/40 p-6 border border-slate-800 rounded-xl">
+              <h3 className="text-lg font-semibold text-foreground mb-4">{dict.admin.nodes.form?.basic_info || 'Basic Information'}</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-background p-6 border border-border rounded-xl">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">{dict.admin.nodes.form.name}</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{dict.admin.nodes.form.name}</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring transition-all"
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">{dict.admin.nodes.form.address}</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{dict.admin.nodes.form.address}</label>
                   <input
                     type="text"
                     required
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring transition-all"
                   />
                 </div>
 
                 {!isMasterNode && (
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">{dict.admin.nodes.form.adminUuid}</label>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">{dict.admin.nodes.form.adminUuid}</label>
                     <input
                       type="text"
                       value={formData.adminUuid}
                       onChange={(e) => setFormData({ ...formData, adminUuid: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-emerald-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all font-mono text-sm"
+                      className="w-full bg-card border border-border rounded-xl px-4 py-3 text-primary focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring transition-all font-mono text-sm"
                       placeholder="UUID for gRPC tunnel"
                     />
-                    <p className="text-xs text-slate-500 mt-2">This UUID is used for the REALITY gRPC tunnel between Master and Node.</p>
+                    <p className="text-xs text-muted-foreground mt-2">This UUID is used for the REALITY gRPC tunnel between Master and Node.</p>
                   </div>
                 )}
 
@@ -259,9 +259,9 @@ export default function NodeDetailClient({
                     id="isActive"
                     checked={formData.isActive}
                     onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="w-5 h-5 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 bg-slate-950 cursor-pointer"
+                    className="w-5 h-5 rounded border-border text-primary focus:ring-ring bg-background cursor-pointer"
                   />
-                  <label htmlFor="isActive" className="text-sm font-medium text-slate-300 cursor-pointer select-none">
+                  <label htmlFor="isActive" className="text-sm font-medium text-foreground cursor-pointer select-none">
                     {dict.admin.nodes.form.isActive}
                   </label>
                 </div>
@@ -269,37 +269,37 @@ export default function NodeDetailClient({
             </div>
 
               {activeInbounds.length > 0 && (
-                <div className="space-y-6 pt-6 border-t border-slate-800">
+                <div className="space-y-6 pt-6 border-t border-border">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Inbound Settings (Per-Tag)</h3>
-                    <p className="text-xs text-slate-400 mt-1">Configure client metadata per inbound tag for this node (port, flow, network, SNI, keys).</p>
+                    <h3 className="text-lg font-semibold text-foreground">Inbound Settings (Per-Tag)</h3>
+                    <p className="text-xs text-muted-foreground mt-1">Configure client metadata per inbound tag for this node (port, flow, network, SNI, keys).</p>
                   </div>
 
                   <div className="space-y-4">
                     {activeInbounds.map((tag) => {
                       const item = inboundSettings[tag] || {};
                       return (
-                        <div key={tag} className="p-5 border border-slate-800 bg-slate-950/60 rounded-xl space-y-4">
-                          <h4 className="text-sm font-bold text-emerald-400 flex items-center space-x-2">
+                        <div key={tag} className="p-5 border border-border bg-background rounded-xl space-y-4">
+                          <h4 className="text-sm font-bold text-primary flex items-center space-x-2">
                             <span>Tag: {tag}</span>
                           </h4>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Client Port</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Client Port</label>
                               <input
                                 type="number"
                                 value={item.port || ''}
                                 onChange={(e) => updateInboundSetting(tag, 'port', e.target.value ? parseInt(e.target.value) : undefined)}
                                 placeholder={`Default (${formData.port})`}
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Flow</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Flow</label>
                               <select
                                 value={item.flow || 'xtls-rprx-vision'}
                                 onChange={(e) => updateInboundSetting(tag, 'flow', e.target.value)}
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 appearance-none"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary appearance-none"
                               >
                                 <option value="xtls-rprx-vision">xtls-rprx-vision (Recommended)</option>
                                 <option value="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</option>
@@ -307,11 +307,11 @@ export default function NodeDetailClient({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Network / Transport</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Network / Transport</label>
                               <select
                                 value={item.network || 'tcp'}
                                 onChange={(e) => updateInboundSetting(tag, 'network', e.target.value)}
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 appearance-none"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary appearance-none"
                               >
                                 <option value="tcp">tcp</option>
                                 <option value="ws">ws</option>
@@ -321,33 +321,33 @@ export default function NodeDetailClient({
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Custom SNI</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Custom SNI</label>
                               <input
                                 type="text"
                                 value={item.sni || ''}
                                 onChange={(e) => updateInboundSetting(tag, 'sni', e.target.value)}
                                 placeholder={`Default (${formData.realityServerName})`}
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Custom Public Key</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Custom Public Key</label>
                               <input
                                 type="text"
                                 value={item.pbk || ''}
                                 onChange={(e) => updateInboundSetting(tag, 'pbk', e.target.value)}
                                 placeholder="Default (Node Public Key)"
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:border-primary"
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-slate-400 mb-1">Custom Short ID</label>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1">Custom Short ID</label>
                               <input
                                 type="text"
                                 value={item.sid || ''}
                                 onChange={(e) => updateInboundSetting(tag, 'sid', e.target.value)}
                                 placeholder={`Default (${formData.realityShortId})`}
-                                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-500"
+                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:border-primary"
                               />
                             </div>
                           </div>
@@ -358,11 +358,11 @@ export default function NodeDetailClient({
                 </div>
               )}
 
-            <div className="pt-8 border-t border-slate-800 flex justify-end">
+            <div className="pt-8 border-t border-border flex justify-end">
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex items-center space-x-2 bg-cyan-500 hover:bg-cyan-600 text-white px-8 py-3 rounded-xl font-medium transition-colors shadow-lg shadow-cyan-500/20 disabled:opacity-50"
+                className="flex items-center space-x-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-xl font-medium transition-colors shadow-lg shadow-primary/20 disabled:opacity-50"
               >
                 <Save size={18} />
                 <span>{isPending ? dict.common.loading : (dict.common.save || 'Save Changes')}</span>
@@ -374,9 +374,9 @@ export default function NodeDetailClient({
             {isMasterNode ? (
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Инструкции по настройке Xray на Мастере</h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Скопируйте эти конфигурационные блоки в файл <code className="text-emerald-400">/etc/xray/config.json</code> на сервере Мастера.
+                  <h3 className="text-lg font-bold text-foreground">Инструкции по настройке Xray на Мастере</h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Скопируйте эти конфигурационные блоки в файл <code className="text-primary">/etc/xray/config.json</code> на сервере Мастера.
                   </p>
                 </div>
 
@@ -402,9 +402,9 @@ export default function NodeDetailClient({
               <div className="space-y-8">
                 <div className="space-y-4">
                   <div>
-                    <h3 className="text-lg font-bold text-white">1. Конфигурация для сервера Ноды</h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Полная конфигурация для файла <code className="text-emerald-400">/etc/xray/config.json</code> на сервере ноды (<code className="font-mono">{node.address}</code>).
+                    <h3 className="text-lg font-bold text-foreground">1. Конфигурация для сервера Ноды</h3>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Полная конфигурация для файла <code className="text-primary">/etc/xray/config.json</code> на сервере ноды (<code className="font-mono">{node.address}</code>).
                     </p>
                   </div>
 
@@ -414,11 +414,11 @@ export default function NodeDetailClient({
                   />
                 </div>
 
-                <div className="pt-6 border-t border-slate-800 space-y-6">
+                <div className="pt-6 border-t border-border space-y-6">
                   <div>
-                    <h3 className="text-lg font-bold text-white">2. Блоки для добавления на Мастере</h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Добавьте эти 3 фрагмента в соответствующий <code className="text-emerald-400">/etc/xray/config.json</code> на Мастере для подключения к этой ноде по туннелю.
+                    <h3 className="text-lg font-bold text-foreground">2. Блоки для добавления на Мастере</h3>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Добавьте эти 3 фрагмента в соответствующий <code className="text-primary">/etc/xray/config.json</code> на Мастере для подключения к этой ноде по туннелю.
                     </p>
                   </div>
 
@@ -459,19 +459,19 @@ function CodeBlock({ title, code, description }: { title: string; code: string; 
   };
 
   return (
-    <div className="space-y-2 bg-slate-950/60 p-5 border border-slate-800 rounded-xl">
+    <div className="space-y-2 bg-background p-5 border border-border rounded-xl">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-emerald-400">{title}</h4>
+        <h4 className="text-sm font-semibold text-primary">{title}</h4>
         <button
           type="button"
           onClick={handleCopy}
-          className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-medium transition-all"
+          className="text-xs bg-primary hover:bg-primary/90 text-primary border border-primary px-3 py-1.5 rounded-lg font-medium transition-all"
         >
           {copied ? 'Скопировано!' : 'Копировать'}
         </button>
       </div>
-      {description && <p className="text-xs text-slate-400">{description}</p>}
-      <pre className="p-4 bg-slate-950 border border-slate-800/80 rounded-lg text-emerald-400 font-mono text-xs overflow-x-auto">
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
+      <pre className="p-4 bg-background border border-border rounded-lg text-primary font-mono text-xs overflow-x-auto">
         <code>{code}</code>
       </pre>
     </div>

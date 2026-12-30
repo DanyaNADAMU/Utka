@@ -108,12 +108,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
-          <Link href="/admin/users" className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 transition-colors text-slate-300">
+          <Link href="/admin/users" className="p-2 rounded-xl bg-muted hover:bg-secondary transition-colors text-foreground">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
           </Link>
-          <h1 className="text-2xl font-bold text-white">{dict.admin.users.profile.title}: {sub.user?.email || dict.admin.users.profile.unknown}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{dict.admin.users.profile.title}: {sub.user?.email || dict.admin.users.profile.unknown}</h1>
         </div>
         <div className="flex items-center gap-3">
           <EditUserAccessModal 
@@ -126,26 +126,26 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-lg font-bold text-slate-200 mb-4">{dict.admin.users.profile.info}</h2>
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-xl">
+          <h2 className="text-lg font-bold text-foreground mb-4">{dict.admin.users.profile.info}</h2>
           <div className="space-y-4">
             <div>
-              <p className="text-sm text-slate-400 mb-1">{dict.admin.users.profile.sub_name}</p>
-              <p className="font-medium text-slate-200">{sub.name || dict.admin.users.profile.sub_default}</p>
+              <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.sub_name}</p>
+              <p className="font-medium text-foreground">{sub.name || dict.admin.users.profile.sub_default}</p>
             </div>
             <div>
-              <p className="text-sm text-slate-400 mb-1">{dict.admin.users.profile.token}</p>
+              <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.token}</p>
               <div className="flex items-center gap-2">
-                <code className="text-sm text-slate-300 bg-slate-950 px-2 py-1 rounded border border-slate-800">
+                <code className="text-sm text-foreground bg-background px-2 py-1 rounded border border-border">
                   {sub.token}
                 </code>
                 <RegenerateTokenButton subscriptionId={sub.id} />
               </div>
             </div>
             <div>
-              <p className="text-sm text-slate-400 mb-1">{dict.admin.users.profile.sub_link}</p>
+              <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.sub_link}</p>
               <div className="flex items-center gap-2">
-                <code className="text-sm text-slate-300 bg-slate-950 px-2 py-1 rounded border border-slate-800 truncate max-w-[200px] md:max-w-xs">
+                <code className="text-sm text-foreground bg-background px-2 py-1 rounded border border-border truncate max-w-[200px] md:max-w-xs">
                   {subLink}
                 </code>
                 <CopyButton text={subLink} iconOnly={true} label={dict.common.copied} />
@@ -154,26 +154,26 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-lg font-bold text-slate-200 mb-4">{dict.admin.users.profile.system_data}</h2>
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-xl">
+          <h2 className="text-lg font-bold text-foreground mb-4">{dict.admin.users.profile.system_data}</h2>
           <div className="space-y-4">
             <div>
-              <p className="text-sm text-slate-400 mb-1">{dict.admin.users.profile.sub_id}</p>
-              <code className="text-sm text-slate-300 bg-slate-950 px-2 py-1 rounded border border-slate-800">
+              <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.sub_id}</p>
+              <code className="text-sm text-foreground bg-background px-2 py-1 rounded border border-border">
                 {sub.id}
               </code>
             </div>
             <div>
-              <p className="text-sm text-slate-400 mb-1">{dict.admin.users.profile.created}</p>
-              <p className="font-medium text-slate-200">{formatDateTime(sub.createdAt)}</p>
+              <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.created}</p>
+              <p className="font-medium text-foreground">{formatDateTime(sub.createdAt)}</p>
             </div>
             <div>
-              <p className="text-slate-400 text-sm mb-1">{dict.admin.users.profile.updated}</p>
-              <p className="font-medium text-slate-200">{formatDateTime(sub.updatedAt)}</p>
+              <p className="text-muted-foreground text-sm mb-1">{dict.admin.users.profile.updated}</p>
+              <p className="font-medium text-foreground">{formatDateTime(sub.updatedAt)}</p>
             </div>
             <div>
-              <p className="text-slate-400 text-sm mb-1">{dict.admin.users.profile.active_uuids || 'Active UUIDs'}</p>
-              <p className="font-medium text-emerald-400">{activeUuidsCount}</p>
+              <p className="text-muted-foreground text-sm mb-1">{dict.admin.users.profile.active_uuids || 'Active UUIDs'}</p>
+              <p className="font-medium text-primary">{activeUuidsCount}</p>
             </div>
           </div>
         </div>

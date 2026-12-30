@@ -3,8 +3,8 @@ export default function AdminLoading() {
     <div className="space-y-6 animate-pulse p-2">
       {/* Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="h-8 w-48 bg-slate-800/80 rounded-lg" />
-        <div className="h-10 w-32 bg-slate-800/80 rounded-xl" />
+        <div className="h-8 w-48 bg-muted rounded-lg" />
+        <div className="h-10 w-32 bg-muted rounded-xl" />
       </div>
 
       {/* Cards Grid Skeleton */}
@@ -12,23 +12,23 @@ export default function AdminLoading() {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3"
+            className="p-6 rounded-2xl bg-card border border-border space-y-3"
           >
-            <div className="h-4 w-24 bg-slate-800/80 rounded" />
-            <div className="h-8 w-36 bg-slate-800/90 rounded-lg" />
-            <div className="h-3 w-28 bg-slate-800/60 rounded" />
+            <div className="h-4 w-24 bg-muted rounded" />
+            <div className="h-8 w-36 bg-muted rounded-lg" />
+            <div className="h-3 w-28 bg-muted rounded" />
           </div>
         ))}
       </div>
 
       {/* Main Content / Table Skeleton */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-        <div className="h-6 w-40 bg-slate-800/80 rounded" />
+      <div className="p-6 rounded-2xl bg-card border border-border space-y-4">
+        <div className="h-6 w-40 bg-muted rounded" />
         <div className="space-y-3 pt-2">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-12 w-full bg-slate-800/40 rounded-xl border border-slate-800/30"
+              className="h-12 w-full bg-muted rounded-xl border border-border"
             />
           ))}
         </div>

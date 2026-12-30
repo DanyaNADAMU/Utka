@@ -18,11 +18,11 @@ export default function LanguageSwitcher() {
   return (
     <button
       onClick={toggleLanguage}
-      className="flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-slate-800 transition-colors border border-slate-700/50"
+      className="flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-muted transition-colors border border-border"
       title="Switch Language"
     >
       <span className="text-lg leading-none">{currentLocale === 'ru' ? '🇷🇺' : '🇬🇧'}</span>
-      <span className="text-sm font-medium uppercase tracking-wider text-slate-300">
+      <span className="text-sm font-medium uppercase tracking-wider text-foreground">
         {currentLocale}
       </span>
     </button>
