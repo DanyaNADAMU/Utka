@@ -33,6 +33,13 @@ runs:
       run: npm test
       shell: bash
 
+    # The copied stylesheet must match the Design repository byte for byte; a
+    # stale copy is invisible in review and obvious six months later. Literal
+    # colours are reported (not failed) until the sweep removes them.
+    - name: Style drift (tokens pin, remaining literals)
+      run: node scripts/check-style-drift.mjs
+      shell: bash
+
     - name: Dependency audit (npm audit critical prod deps)
       run: npm audit --omit=dev --audit-level=critical
       shell: bash

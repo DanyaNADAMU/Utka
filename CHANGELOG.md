@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The park's design tokens in the web panel** (`src/app/styles/tokens.css`,
+  pinned in `DESIGN_PIN`): one semantic palette for light and dark, copied from
+  the `Design` repository instead of maintained here. `globals.css` now keeps only
+  Utka's base layer and the `next/font` bridge.
+- **`scripts/check-style-drift.mjs`** and its step in the shared test action: the
+  copied token file must match its `sha256` pin. Literal colours are reported for
+  now and will fail the build once the sweep lands, so this pull request cannot
+  block on the 500+ old classes it is about to replace.
+
+### Fixed
+- **Inter was loaded without the Cyrillic subset** (`layout.tsx`): the panel is
+  bilingual and most dashboard copy is Russian, so half the interface fell back to
+  a system face while the rest rendered in Inter.
+
+### Changed
+- **The theme stays dark for now.** The screens still carry their own `slate-950`
+  classes, so following `prefers-color-scheme` at the layout level would put a
+  light frame around dark panels; the switch and the sweep land together.
+
+
 ### Changed
 - **License: MIT → AGPL-3.0-only.** Utka serves subscriptions and a dashboard
   over the network, so plain GPL would let a provider fork it, run it for users
