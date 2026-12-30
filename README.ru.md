@@ -1,7 +1,7 @@
 # Utka 🦆
 
 [![OpenTimestamps](https://img.shields.io/badge/OpenTimestamps-anchored-blue.svg)](https://opentimestamps.org)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-24%2B-brightgreen.svg)](https://nodejs.org)
 
 **Utka** — модульный комплекс управления прокси-инфраструктурой на базе [Xray-core](https://github.com/XTLS/Xray-core). Обеспечивает централизованное управление распределёнными узлами, динамическими клиентскими учётными записями, маршрутизацией через несколько инбаундов, раздачей подписок (VLESS, Clash, Sing-box) и учётом трафика с двуязычным клиентским порталом, панелью администратора и консольным CLI.
@@ -154,4 +154,11 @@ git log --show-signature
 
 ## Лицензия
 
-Проект распространяется под лицензией [MIT](LICENSE).
+Проект распространяется под **GNU Affero General Public License v3.0**
+([`LICENSE`](LICENSE)). Если вы запускаете изменённую Utka как сервис подписок
+или панель, вы обязаны предоставить пользователям этого сервиса изменённый
+исходный код — обычная GPL этого не требует, потому что сервер не считается
+распространением.
+
+Релизы, опубликованные до смены лицензии, остаются доступными под лицензией MIT,
+под которой они вышли.
