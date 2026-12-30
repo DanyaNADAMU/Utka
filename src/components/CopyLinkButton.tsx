@@ -58,16 +58,16 @@ export default function CopyLinkButton({ text }: { text: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={copied ? copiedLabel : copyLabel}
-      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
+      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted hover:bg-secondary text-foreground border border-border text-xs font-medium transition-colors"
     >
       {copied ? (
         <>
-          <Check className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="text-emerald-300">{copiedLabel}</span>
+          <Check className="w-3.5 h-3.5 text-primary" />
+          <span className="text-primary">{copiedLabel}</span>
         </>
       ) : (
         <>
-          <Copy className="w-3.5 h-3.5 text-slate-400" />
+          <Copy className="w-3.5 h-3.5 text-muted-foreground" />
           <span>{copyLabel}</span>
         </>
       )}

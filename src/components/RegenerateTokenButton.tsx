@@ -35,7 +35,7 @@ export default function RegenerateTokenButton({ subscriptionId }: { subscription
     <button
       onClick={handleRegenerate}
       disabled={loading}
-      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors disabled:opacity-50 flex items-center justify-center"
+      className="p-1.5 rounded-lg bg-muted hover:bg-secondary text-foreground transition-colors disabled:opacity-50 flex items-center justify-center"
       title={(dict.admin?.users?.profile as any)?.regenerate_token || "Regenerate Token"}
     >
       {loading ? (

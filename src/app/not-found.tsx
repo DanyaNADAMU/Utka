@@ -1,45 +1,18 @@
+// The app's 404. It used to be an inline-styled white page with black text, which
+// looked like nobody owned it — and on a dark screen it flashed white. It is a
+// page like any other, so it gets the tokens, the type stack and both themes.
+import Link from "next/link";
+
 export default function NotFound() {
   return (
-    <div
-      style={{
-        fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        height: '100vh',
-        textAlign: 'center',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#fff',
-        color: '#000',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <h1
-          style={{
-            borderRight: '1px solid rgba(0, 0, 0, .3)',
-            margin: 0,
-            marginRight: '20px',
-            padding: '10px 23px 10px 0',
-            fontSize: '24px',
-            fontWeight: 500,
-            verticalAlign: 'top',
-          }}
-        >
-          404
-        </h1>
-        <div style={{ display: 'inline-block' }}>
-          <h2
-            style={{
-              fontSize: '14px',
-              fontWeight: 400,
-              lineHeight: '28px',
-              margin: 0,
-            }}
-          >
-            This page could not be found.
-          </h2>
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground">
+      <div className="flex items-center gap-5">
+        <h1 className="border-r border-border pr-5 text-2xl font-medium">404</h1>
+        <p className="text-sm text-muted-foreground">This page could not be found.</p>
       </div>
+      <Link className="text-sm text-primary underline-offset-4 hover:underline" href="/">
+        Back to the dashboard
+      </Link>
     </div>
   );
 }

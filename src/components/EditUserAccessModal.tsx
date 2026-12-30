@@ -86,7 +86,7 @@ export default function EditUserAccessModal({
           setSelected(new Set(currentAccess.map(a => `${a.nodeId}:${a.inboundTag}`)));
           setIsOpen(true);
         }}
-        className="px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 rounded-xl transition-colors font-medium text-sm flex items-center gap-2"
+        className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary border border-primary rounded-xl transition-colors font-medium text-sm flex items-center gap-2"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -95,15 +95,15 @@ export default function EditUserAccessModal({
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[85vh]">
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/70 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[85vh]">
+            <div className="p-6 border-b border-border flex items-center justify-between">
+              <h2 className="text-xl font-bold text-foreground">
                 {(dict.admin?.users?.profile as any)?.manage_access || "Manage Access"}
               </h2>
               <button
                 onClick={() => setIsOpen(false)}
-                className="text-slate-400 hover:text-slate-200 transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -114,13 +114,13 @@ export default function EditUserAccessModal({
             <div className="p-6 overflow-y-auto space-y-6">
               {nodes.map(node => (
                 <div key={node.id} className="space-y-3">
-                  <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">{node.name}</h3>
-                  <div className="bg-slate-950/50 border border-slate-800 rounded-xl divide-y divide-slate-800/50">
+                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">{node.name}</h3>
+                  <div className="bg-background border border-border rounded-xl divide-y divide-border">
                     {node.tags.map(tag => {
                       const key = `${node.id}:${tag}`;
                       const isChecked = selected.has(key);
                       return (
-                        <label key={tag} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-slate-800/30 transition-colors">
+                        <label key={tag} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-muted transition-colors">
                           <div className="relative flex items-center">
                             <input
                               type="checkbox"
@@ -128,41 +128,41 @@ export default function EditUserAccessModal({
                               checked={isChecked}
                               onChange={() => handleToggle(node.id, tag)}
                             />
-                            <div className="w-5 h-5 border-2 border-slate-600 rounded bg-transparent peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all flex items-center justify-center">
-                              <svg className={`w-3 h-3 text-white pointer-events-none ${isChecked ? 'opacity-100' : 'opacity-0'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div className="w-5 h-5 border-2 border-border rounded bg-transparent peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
+                              <svg className={`w-3 h-3 text-foreground pointer-events-none ${isChecked ? 'opacity-100' : 'opacity-0'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                               </svg>
                             </div>
                           </div>
-                          <span className="text-sm text-slate-200">{tag}</span>
+                          <span className="text-sm text-foreground">{tag}</span>
                         </label>
                       );
                     })}
                     {node.tags.length === 0 && (
-                      <div className="p-3 text-sm text-slate-500 italic">No inbounds available</div>
+                      <div className="p-3 text-sm text-muted-foreground italic">No inbounds available</div>
                     )}
                   </div>
                 </div>
               ))}
               
               {nodes.length === 0 && (
-                <div className="text-center py-4 text-slate-400">
+                <div className="text-center py-4 text-muted-foreground">
                   No active servers found.
                 </div>
               )}
             </div>
 
-            <div className="p-6 border-t border-slate-800 flex justify-end gap-3 bg-slate-900/50 rounded-b-2xl mt-auto">
+            <div className="p-6 border-t border-border flex justify-end gap-3 bg-card rounded-b-2xl mt-auto">
               <button
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-xl transition-colors font-medium text-sm"
+                className="px-4 py-2 text-foreground hover:bg-muted rounded-xl transition-colors font-medium text-sm"
               >
                 {dict.common?.cancel || "Cancel"}
               </button>
               <button
                 onClick={handleSave}
                 disabled={loading}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl transition-colors font-medium text-sm disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors font-medium text-sm disabled:opacity-50 flex items-center gap-2"
               >
                 {loading && (
                   <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">

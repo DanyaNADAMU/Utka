@@ -18,7 +18,7 @@ export default function CopyButton({ text, label = "Копировать", iconO
   return (
     <button 
       onClick={handleCopy}
-      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${copied ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50' : 'bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white'}`}
+      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${copied ? 'bg-primary text-primary border border-primary' : 'bg-muted text-foreground border border-border hover:bg-secondary hover:text-foreground'}`}
       title={label}
     >
       {copied ? (

@@ -26,11 +26,17 @@ export default async function RootLayout({
 }>) {
   const dictionary = await getDictionary();
   return (
-    // Still forced to dark, on purpose: the screens inside this shell still carry
-    // their own slate-950 classes, so following the system preference here would
-    // render a light page frame around dark panels. The theme script and the
-    // switch land together with the sweep that removes those classes.
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Theme before first paint. Setting the class after CSS loads flashes the
+            wrong background on exactly the slow links this panel is used over.
+            Order: park cookie, local storage, system preference. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)park_theme=(light|dark)/);var t=(m&&m[1])||localStorage.getItem("park_theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className={`${inter.variable} antialiased bg-background text-foreground min-h-screen selection:bg-primary/30`}>
         <Suspense fallback={null}>
           <NavigationProgress />

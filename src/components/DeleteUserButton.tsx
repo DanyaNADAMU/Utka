@@ -35,7 +35,7 @@ export default function DeleteUserButton({ subscriptionId }: { subscriptionId: s
     <button
       onClick={handleDelete}
       disabled={loading}
-      className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-xl transition-colors font-medium text-sm flex items-center gap-2 disabled:opacity-50"
+      className="px-4 py-2 bg-destructive hover:bg-destructive text-destructive border border-destructive rounded-xl transition-colors font-medium text-sm flex items-center gap-2 disabled:opacity-50"
     >
       {loading ? (
         <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">

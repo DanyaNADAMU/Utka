@@ -44,7 +44,7 @@ export default function DeviceActions({
   }
 
   if (state === 'REVOKED') {
-    return <span className="text-xs text-slate-500">{t.device_state_revoked}</span>;
+    return <span className="text-xs text-muted-foreground">{t.device_state_revoked}</span>;
   }
 
   return (
@@ -53,7 +53,7 @@ export default function DeviceActions({
         <button
           onClick={() => run('resume')}
           disabled={loading}
-          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 disabled:opacity-60 transition-colors"
+          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary hover:bg-primary/90 disabled:opacity-60 transition-colors"
         >
           {pendingReason ? t.device_confirm : t.device_resume}
         </button>
@@ -61,11 +61,11 @@ export default function DeviceActions({
       <button
         onClick={() => run('revoke')}
         disabled={loading}
-        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600/20 text-rose-300 hover:bg-rose-600/30 disabled:opacity-60 transition-colors"
+        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-destructive text-destructive hover:bg-destructive disabled:opacity-60 transition-colors"
       >
         {t.device_revoke}
       </button>
-      {error && <span className="text-xs text-rose-400">{error}</span>}
+      {error && <span className="text-xs text-destructive">{error}</span>}
     </div>
   );
 }

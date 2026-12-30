@@ -29,13 +29,13 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
       <button
         onClick={cycleMode}
         type="button"
-        className="flex items-center justify-center p-2 rounded-md border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:bg-slate-700/60 transition-colors"
+        className="flex items-center justify-center p-2 rounded-md border border-border bg-muted text-foreground hover:bg-secondary transition-colors"
         title={`Update Mode: ${mode.toUpperCase()} (Click to change)`}
       >
         {mode === 'sync' && (
           <div className="relative w-4 h-4 flex items-center justify-center">
-            <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-primary opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
           </div>
         )}
         {mode === '5sec' && (
@@ -44,12 +44,12 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
               <circle 
                 cx="12" cy="12" r={radius} 
                 stroke="currentColor" strokeWidth="2.5" fill="transparent" 
-                className="text-slate-800" 
+                className="text-foreground" 
               />
               <circle 
                 cx="12" cy="12" r={radius} 
                 stroke="currentColor" strokeWidth="2.5" fill="transparent" 
-                className="text-amber-400 transition-all duration-75"
+                className="text-warning transition-all duration-75"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
@@ -58,7 +58,7 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
           </div>
         )}
         {mode === 'off' && (
-          <div className="w-4 h-4 flex items-center justify-center text-slate-500 font-bold text-[10px]">
+          <div className="w-4 h-4 flex items-center justify-center text-muted-foreground font-bold text-[10px]">
             OFF
           </div>
         )}
@@ -67,25 +67,25 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
   }
 
   return (
-    <div className="flex items-center justify-between p-1 rounded-lg border border-slate-700/50 bg-slate-900/60 text-slate-300 min-w-0 flex-1 gap-1">
+    <div className="flex items-center justify-between p-1 rounded-lg border border-border bg-card text-foreground min-w-0 flex-1 gap-1">
       <button
         type="button"
         onClick={() => setMode('sync')}
         className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
           mode === 'sync'
-            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-sm'
-            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            ? 'bg-primary text-primary border border-primary shadow-sm'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
         }`}
         title="Sync: Instant live SSE updates when master receives data"
       >
         <span className="relative flex h-2 w-2 shrink-0">
           {mode === 'sync' && status === 'connected' && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
           )}
           <span className={`relative inline-flex rounded-full h-2 w-2 ${
             mode === 'sync' 
-              ? (status === 'connected' ? 'bg-emerald-500' : 'bg-amber-400')
-              : 'bg-slate-600'
+              ? (status === 'connected' ? 'bg-primary' : 'bg-warning')
+              : 'bg-secondary'
           }`}></span>
         </span>
         <span>Sync</span>
@@ -96,8 +96,8 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
         onClick={() => setMode('5sec')}
         className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
           mode === '5sec'
-            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            ? 'bg-warning/15 text-warning border border-warning/40 shadow-sm'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
         }`}
         title="5sec: Regular polling interval"
       >
@@ -106,12 +106,12 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
             <circle 
               cx="12" cy="12" r={radius} 
               stroke="currentColor" strokeWidth="3" fill="transparent" 
-              className="text-slate-800" 
+              className="text-foreground" 
             />
             <circle 
               cx="12" cy="12" r={radius} 
               stroke="currentColor" strokeWidth="3" fill="transparent" 
-              className="text-amber-400 transition-all duration-75"
+              className="text-warning transition-all duration-75"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
               strokeLinecap="round"
@@ -126,8 +126,8 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
         onClick={() => setMode('off')}
         className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
           mode === 'off'
-            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-sm'
-            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            ? 'bg-destructive text-destructive border border-destructive shadow-sm'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
         }`}
         title="Off: Disable automatic updates"
       >

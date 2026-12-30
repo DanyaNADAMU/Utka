@@ -50,7 +50,7 @@ export default function AddDeviceForm({ disabled }: { disabled: boolean }) {
   }
 
   if (disabled) {
-    return <p className="text-sm text-amber-300/80">{t.device_disabled}</p>;
+    return <p className="text-sm text-warning/80">{t.device_disabled}</p>;
   }
 
   return (
@@ -64,16 +64,16 @@ export default function AddDeviceForm({ disabled }: { disabled: boolean }) {
         onChange={(e) => setLabel(e.target.value)}
         placeholder={t.device_label_placeholder}
         maxLength={64}
-        className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+        className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
       />
       <button
         type="submit"
         disabled={loading}
-        className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold transition-colors"
+        className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-60 text-foreground font-semibold transition-colors"
       >
         {t.device_add}
       </button>
-      {error && <p className="text-sm text-rose-400 sm:self-center">{error}</p>}
+      {error && <p className="text-sm text-destructive sm:self-center">{error}</p>}
     </form>
   );
 }

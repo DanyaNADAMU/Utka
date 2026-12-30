@@ -50,8 +50,8 @@ export default async function NodesPage() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="text-3xl font-bold text-slate-100">{dict.admin.nodes.title}</h1>
-        <p className="text-slate-400 mt-2">
+        <h1 className="text-3xl font-bold text-foreground">{dict.admin.nodes.title}</h1>
+        <p className="text-muted-foreground mt-2">
           {dict.admin.nodes.subtitle}
         </p>
       </div>
