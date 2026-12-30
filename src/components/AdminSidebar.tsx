@@ -39,7 +39,7 @@ export default function AdminSidebar({ userEmail }: { userEmail: string }) {
         </Link>
         <button 
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="text-foreground hover:text-foreground p-2 rounded-lg hover:bg-muted transition-colors"
+          className="text-foreground p-2 rounded-lg hover:bg-muted transition-colors"
           title="Меню"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,7 +74,7 @@ export default function AdminSidebar({ userEmail }: { userEmail: string }) {
         )}
         <button 
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden md:block text-foreground hover:text-foreground p-2 rounded-lg hover:bg-muted transition-colors flex-shrink-0"
+          className="hidden md:block text-foreground p-2 rounded-lg hover:bg-muted transition-colors flex-shrink-0"
           title="Меню"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

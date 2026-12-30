@@ -350,7 +350,7 @@ export default function NodesClient({
                 type="button"
                 onClick={closeModal}
                 disabled={isPending}
-                className="px-4 py-2 rounded-lg text-foreground hover:text-foreground hover:bg-muted font-medium transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-foreground hover:bg-muted font-medium transition-colors disabled:opacity-50"
               >
                 {dict.common.cancel}
               </button>
