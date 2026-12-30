@@ -1,7 +1,7 @@
 # Utka 🦆
 
 [![OpenTimestamps](https://img.shields.io/badge/OpenTimestamps-anchored-blue.svg)](https://opentimestamps.org)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-24%2B-brightgreen.svg)](https://nodejs.org)
 
 **Utka** is a modular, stealth proxy management suite built on top of [Xray-core](https://github.com/XTLS/Xray-core). It manages distributed proxy nodes, dynamic client credentials, multi-inbound provisioning, multi-protocol subscription feeds (VLESS, Clash, Sing-box), and bandwidth accounting with a bilingual client portal, administrative dashboard, and terminal CLI.
@@ -162,4 +162,10 @@ Vulnerabilities should be reported responsibly according to [SECURITY.md](SECURI
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the **GNU Affero General Public License v3.0**
+([`LICENSE`](LICENSE)). Running a modified Utka as a subscription or dashboard
+service obliges you to offer the modified source to that service's users — plain
+GPL would not, because a server is not a distribution.
+
+Releases published before this licence change remain available under the MIT
+license they carried at the time.
