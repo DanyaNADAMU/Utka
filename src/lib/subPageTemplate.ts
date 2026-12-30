@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { SUB_TOKENS_DARK, SUB_TOKENS_LIGHT } from './subTokens.generated';
 
 export interface NodeLinkInfo {
   nodeName: string;
@@ -36,9 +37,12 @@ export async function generateQrSvg(text: string): Promise<string> {
     return await QRCode.toString(text, {
       type: 'svg',
       margin: 1,
+      // A QR must be pure black on pure white whatever the theme: scanners fail
+      // on an inverted code, and the light modules are the quiet zone. This is
+      // the one place in the repository where a colour is intentionally literal.
       color: {
-        dark: '#0f172a',
-        light: '#ffffff',
+        dark: '#000000', // design-gate: allow — QR must not follow the theme
+        light: '#ffffff', // design-gate: allow — QR must not follow the theme
       },
     });
   } catch (e) {
@@ -97,55 +101,19 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-main: #0b0f19;
-      --bg-grad-1: rgba(56, 189, 248, 0.12);
-      --bg-grad-2: rgba(168, 85, 247, 0.08);
-      --card-bg: rgba(15, 23, 42, 0.75);
-      --card-border: rgba(51, 65, 85, 0.6);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --stat-bg: rgba(30, 41, 59, 0.6);
-      --stat-border: rgba(51, 65, 85, 0.4);
-      --input-bg: #0f172a;
-      --input-border: #334155;
-      --btn-sec-bg: #1e293b;
-      --btn-sec-text: #e2e8f0;
-      --btn-sec-border: #334155;
-      --btn-sec-hover: #334155;
-      --app-btn-bg: rgba(30, 41, 59, 0.7);
-      --app-btn-border: rgba(51, 65, 85, 0.5);
-      --tab-border: #334155;
-      --node-bg: rgba(30, 41, 59, 0.5);
-      --node-border: rgba(51, 65, 85, 0.4);
-      --modal-bg: #0f172a;
-      --modal-border: #334155;
-      --code-btn-bg: rgba(30, 41, 59, 0.9);
+${SUB_TOKENS_DARK}
+      /* Brand accents beyond the neutral scale: the portal colours links, the
+       * primary action and status with these, so they are tokens too. */
+      --accent-main: var(--brand-primary);
+      --accent-soft: color-mix(in srgb, var(--brand-primary) 60%, white);
+      --accent-alt: var(--brand-success);
+      --stat-up: var(--brand-success);
+      --stat-down: var(--brand-primary);
+      --stat-total: var(--brand-warning);
     }
 
     html.light {
-      --bg-main: #f8fafc;
-      --bg-grad-1: rgba(56, 189, 248, 0.15);
-      --bg-grad-2: rgba(168, 85, 247, 0.12);
-      --card-bg: rgba(255, 255, 255, 0.88);
-      --card-border: rgba(203, 213, 225, 0.8);
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --stat-bg: rgba(241, 245, 249, 0.9);
-      --stat-border: rgba(226, 232, 240, 0.9);
-      --input-bg: #ffffff;
-      --input-border: #cbd5e1;
-      --btn-sec-bg: #f1f5f9;
-      --btn-sec-text: #1e293b;
-      --btn-sec-border: #cbd5e1;
-      --btn-sec-hover: #e2e8f0;
-      --app-btn-bg: rgba(248, 250, 252, 0.9);
-      --app-btn-border: rgba(203, 213, 225, 0.8);
-      --tab-border: #e2e8f0;
-      --node-bg: rgba(241, 245, 249, 0.7);
-      --node-border: rgba(226, 232, 240, 0.9);
-      --modal-bg: #ffffff;
-      --modal-border: #cbd5e1;
-      --code-btn-bg: rgba(241, 245, 249, 0.9);
+${SUB_TOKENS_LIGHT}
     }
 
     * {
@@ -201,7 +169,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       flex-shrink: 0;
     }
     .logo span {
-      color: #38bdf8;
+      color: var(--brand-primary);
     }
     .badge {
       display: inline-flex;
@@ -211,9 +179,9 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       border-radius: 9999px;
       font-size: 0.75rem;
       font-weight: 600;
-      background: rgba(34, 197, 94, 0.1);
-      color: #22c55e;
-      border: 1px solid rgba(34, 197, 94, 0.25);
+      background: color-mix(in srgb, var(--brand-success) 10%, transparent);
+      color: var(--brand-success);
+      border: 1px solid color-mix(in srgb, var(--brand-success) 25%, transparent);
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -221,8 +189,8 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background-color: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      background-color: var(--brand-success);
+      box-shadow: 0 0 8px var(--brand-success);
       flex-shrink: 0;
     }
     .header-right {
@@ -289,7 +257,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       border: 1px solid var(--card-border);
       border-radius: 1.25rem;
       padding: 1.5rem;
-      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--text-main) 15%, transparent);
       transition: background-color 0.3s ease, border-color 0.3s ease;
       min-width: 0;
       overflow: hidden;
@@ -394,12 +362,12 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       white-space: nowrap;
     }
     .btn-primary {
-      background: #38bdf8;
-      color: #0f172a;
+      background: var(--brand-primary);
+      color: var(--bg-main);
     }
     .btn-primary:hover {
-      background: #7dd3fc;
-      box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+      background: var(--accent-soft);
+      box-shadow: 0 0 15px color-mix(in srgb, var(--brand-primary) 40%, transparent);
     }
     .btn-secondary {
       background: var(--btn-sec-bg);
@@ -436,9 +404,9 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       min-width: 0;
     }
     .app-btn:hover {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
+      background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+      border-color: color-mix(in srgb, var(--brand-primary) 40%, transparent);
+      color: var(--brand-primary);
       transform: translateY(-1px);
     }
     .app-info {
@@ -497,9 +465,9 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       flex-wrap: wrap;
     }
     .tag-pill {
-      background: rgba(168, 85, 247, 0.15);
-      color: #c084fc;
-      border: 1px solid rgba(168, 85, 247, 0.3);
+      background: color-mix(in srgb, var(--brand-warning) 15%, transparent);
+      color: var(--brand-warning);
+      border: 1px solid color-mix(in srgb, var(--brand-warning) 30%, transparent);
       padding: 0.125rem 0.5rem;
       border-radius: 0.375rem;
       font-size: 0.6875rem;
@@ -515,7 +483,7 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: var(--scrim);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
@@ -538,10 +506,10 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       max-width: 360px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--text-main) 50%, transparent);
     }
     .qr-container {
-      background: #ffffff;
+      background: var(--card-bg);
       padding: 1.25rem;
       border-radius: 1rem;
       margin: 1.25rem 0;
@@ -557,13 +525,13 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       bottom: 2rem;
       left: 50%;
       transform: translateX(-50%) translateY(100px);
-      background: #38bdf8;
-      color: #0f172a;
+      background: var(--brand-primary);
+      color: var(--bg-main);
       padding: 0.75rem 1.5rem;
       border-radius: 9999px;
       font-weight: 700;
       font-size: 0.875rem;
-      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.4);
+      box-shadow: 0 10px 25px color-mix(in srgb, var(--brand-primary) 40%, transparent);
       transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       z-index: 1000;
     }
@@ -590,8 +558,8 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       white-space: nowrap;
     }
     .tab-btn.active {
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
+      background: color-mix(in srgb, var(--brand-primary) 15%, transparent);
+      color: var(--brand-primary);
     }
     .instructions-content {
       font-size: 0.875rem;
@@ -607,8 +575,8 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
     }
     .copy-code-btn {
       background: var(--code-btn-bg);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
+      border: 1px solid color-mix(in srgb, var(--brand-primary) 40%, transparent);
+      color: var(--brand-primary);
       padding: 0.25rem 0.6rem;
       border-radius: 0.375rem;
       font-family: monospace;
@@ -626,8 +594,8 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
       text-overflow: ellipsis;
     }
     .copy-code-btn:hover {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: #38bdf8;
+      background: color-mix(in srgb, var(--brand-primary) 20%, transparent);
+      border-color: var(--brand-primary);
       color: var(--text-main);
     }
 
@@ -714,37 +682,37 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
           <div class="stats-grid">
             <!-- 1. Downloaded (Green ArrowDown, matching /admin) -->
             <div class="stat-item">
-              <div class="stat-header" style="color: #4ade80;">
+              <div class="stat-header" style="color: var(--brand-success);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <polyline points="19 12 12 19 5 12"></polyline>
                 </svg>
                 <span data-i18n="downloaded">Downloaded</span>
               </div>
-              <div class="stat-value" style="color: #4ade80;">${formatBytes(trafficDown)}</div>
+              <div class="stat-value" style="color: var(--brand-success);">${formatBytes(trafficDown)}</div>
             </div>
 
             <!-- 2. Uploaded (Blue ArrowUp, matching /admin) -->
             <div class="stat-item">
-              <div class="stat-header" style="color: #60a5fa;">
+              <div class="stat-header" style="color: var(--brand-primary);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="19" x2="12" y2="5"></line>
                   <polyline points="5 12 12 5 19 12"></polyline>
                 </svg>
                 <span data-i18n="uploaded">Uploaded</span>
               </div>
-              <div class="stat-value" style="color: #60a5fa;">${formatBytes(trafficUp)}</div>
+              <div class="stat-value" style="color: var(--brand-primary);">${formatBytes(trafficUp)}</div>
             </div>
 
             <!-- 3. Total (Purple Activity Chart, matching /admin) -->
             <div class="stat-item">
-              <div class="stat-header" style="color: #c084fc;">
+              <div class="stat-header" style="color: var(--brand-warning);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
                 </svg>
                 <span data-i18n="total_traffic">Total</span>
               </div>
-              <div class="stat-value" style="color: #c084fc;">${formatBytes(trafficTotal)}</div>
+              <div class="stat-value" style="color: var(--brand-warning);">${formatBytes(trafficTotal)}</div>
             </div>
           </div>
         </div>
@@ -946,19 +914,19 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
         copied_vless: "VLESS-ссылка скопирована!",
         copied_toast: "Скопировано в буфер обмена!",
         android_steps: [
-          "Установите клиенты или из GitHub: <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a>, <a href='https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Clash</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a>, <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMi</a> или из <a href='https://play.google.com/store/apps/details?id=app.hiddify.com' target='_blank' style='color:#38bdf8; font-weight:600;'>Google Play</a>.",
+          "Установите клиенты или из GitHub: <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a>, <a href='https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Clash</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a>, <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMi</a> или из <a href='https://play.google.com/store/apps/details?id=app.hiddify.com' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Google Play</a>.",
           "Нажмите кнопку нужного приложения выше на этой странице или скопируйте ссылку подписки.",
           "В приложении нажмите <strong>«Новый профиль»</strong> → <strong>«Добавить из буфера обмена»</strong>.",
           "Включите системный прокси / TUN-режим."
         ],
         ios_steps: [
-          "Установите <a href='https://apps.apple.com/us/app/clash-mi/id6744321968' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMI</a>, <a href='https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a> или <a href='https://apps.apple.com/us/app/karing/id6472431552' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a> из App Store.",
+          "Установите <a href='https://apps.apple.com/us/app/clash-mi/id6744321968' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMI</a>, <a href='https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a> или <a href='https://apps.apple.com/us/app/karing/id6472431552' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a> из App Store.",
           "Нажмите кнопку нужного приложения выше на этой странице для автоматического импорта.",
           "Или отсканируйте <strong>QR-код</strong> подписки в приложении.",
           "Разрешите добавление конфигурации VPN и подключитесь."
         ],
         desktop_steps: [
-          "Установите <a href='https://github.com/clash-verge-rev/clash-verge-rev/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Clash</a>, <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a> или <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMi</a>.",
+          "Установите <a href='https://github.com/clash-verge-rev/clash-verge-rev/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Clash</a>, <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a> или <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMi</a>.",
           "Скопируйте ссылку подписки: <button class='copy-code-btn' onclick='copySubLink()' title='Нажмите для копирования'>${safeHtmlSubUrl} 📋</button> и вставьте в раздел «Подписки / Profiles».",
           "Включите системный прокси / TUN-режим."
         ],
@@ -986,19 +954,19 @@ export function renderSubscriptionHtml(data: SubscriptionPageData): string {
         copied_vless: "VLESS link copied!",
         copied_toast: "Copied to clipboard!",
         android_steps: [
-          "Install clients either from GitHub: <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a>, <a href='https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Clash</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a>, <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMi</a> or from <a href='https://play.google.com/store/apps/details?id=app.hiddify.com' target='_blank' style='color:#38bdf8; font-weight:600;'>Google Play</a>.",
+          "Install clients either from GitHub: <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a>, <a href='https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Clash</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a>, <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMi</a> or from <a href='https://play.google.com/store/apps/details?id=app.hiddify.com' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Google Play</a>.",
           "Tap the app button above or copy subscription link.",
           "In the app, tap <strong>«New Profile»</strong> → <strong>«Add from Clipboard»</strong>.",
           "Enable system proxy / TUN mode."
         ],
         ios_steps: [
-          "Install <a href='https://apps.apple.com/us/app/clash-mi/id6744321968' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMI</a>, <a href='https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a> or <a href='https://apps.apple.com/us/app/karing/id6472431552' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a> from App Store.",
+          "Install <a href='https://apps.apple.com/us/app/clash-mi/id6744321968' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMI</a>, <a href='https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a> or <a href='https://apps.apple.com/us/app/karing/id6472431552' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a> from App Store.",
           "Tap the app button above for one-click import.",
           "Or scan the subscription <strong>QR Code</strong> in the app.",
           "Allow VPN configuration and connect."
         ],
         desktop_steps: [
-          "Install <a href='https://github.com/clash-verge-rev/clash-verge-rev/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Clash</a>, <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Hiddify</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>Karing</a> or <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:#38bdf8; font-weight:600;'>ClashMi</a>.",
+          "Install <a href='https://github.com/clash-verge-rev/clash-verge-rev/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Clash</a>, <a href='https://github.com/hiddify/hiddify-app/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Hiddify</a>, <a href='https://github.com/KaringX/karing/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>Karing</a> or <a href='https://github.com/KaringX/clashmi/releases/latest' target='_blank' style='color:var(--brand-primary); font-weight:600;'>ClashMi</a>.",
           "Copy subscription link: <button class='copy-code-btn' onclick='copySubLink()' title='Click to copy'>${safeHtmlSubUrl} 📋</button> and paste into «Profiles» section.",
           "Enable system proxy / TUN mode."
         ],

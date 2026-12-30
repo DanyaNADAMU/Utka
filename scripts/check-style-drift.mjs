@@ -23,7 +23,8 @@ const enforce = process.argv.includes("--enforce");
 
 const PALETTE =
   /\b(?:bg|text|border|ring|outline|from|via|to|fill|stroke|shadow|divide|placeholder|accent|caret|decoration)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
-const HEX = /#[0-9a-fA-F]{3,8}\b/;
+// `&#039;` is an escape, not a colour.
+const HEX = /(?<!&)#[0-9a-fA-F]{3,8}\b/;
 const RGB = /\brgba?\(/;
 
 const SOURCE = /\.(tsx?|jsx?|css)$/;
@@ -31,10 +32,10 @@ const SKIP = [
   /^src\/app\/styles\/tokens\.css$/,
   // Tests may assert on a class name on purpose (cn() precedence, for example).
   /^test\//,
-  // The subscription portal and the 404 fallback are HTML strings rendered
-  // without a build step; they are the next pull request, not this one.
-  /^src\/lib\/subPageTemplate\.ts$/,
-  /^src\/proxy\.ts$/,
+  // The generated palette for the self-contained HTML surfaces: the value is
+  // concrete there by design, and it is derived from tokens.css by
+  // scripts/gen-sub-tokens.mjs, which the CI step verifies instead.
+  /^src\/lib\/subTokens\.generated\.ts$/,
   // Vendored shadcn files this panel does not import. They are replaced by the
   // Design primitives when the panel adopts them, not restyled twice.
   /^src\/components\/ui\//,

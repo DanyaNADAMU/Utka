@@ -1,19 +1,35 @@
 import { auth } from "@/auth"
 import { NextResponse } from "next/server"
+import { SUB_TOKENS_DARK, SUB_TOKENS_LIGHT } from "@/lib/subTokens.generated"
 
+// The stealth 404. Users see it when the panel pretends not to exist, so it is a
+// real page and gets the same tokens as everything else — but it has to be a
+// self-contained string because it is returned from the edge runtime, where no
+// stylesheet is available. `var(--...)` resolves because the document carries the
+// palette inline, derived from tokens.css by scripts/gen-sub-tokens.mjs.
 const NOT_FOUND_HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>404: This page could not be found</title>
+<style>
+  :root {${SUB_TOKENS_DARK}
+  }
+  @media (prefers-color-scheme: light) { :root {${SUB_TOKENS_LIGHT}
+  } }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--bg-main); color: var(--text-main); text-align: center;
+  }
+  .row { display: flex; align-items: center; gap: 20px; }
+  h1 { margin: 0; padding-right: 20px; border-right: 1px solid var(--stat-border); font-size: 24px; font-weight: 500; }
+  h2 { margin: 0; font-size: 14px; font-weight: 400; line-height: 28px; color: var(--text-muted); }
+</style>
 </head>
-<body style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;height:100vh;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#000;margin:0;">
-<div style="display:flex;align-items:center;">
-<h1 style="border-right:1px solid rgba(0,0,0,.3);margin:0;margin-right:20px;padding:10px 23px 10px 0;font-size:24px;font-weight:500;vertical-align:top;">404</h1>
-<div style="display:inline-block;"><h2 style="font-size:14px;font-weight:400;line-height:28px;margin:0;">This page could not be found.</h2></div>
-</div>
-</body>
+<body><div class="row"><h1>404</h1><h2>This page could not be found.</h2></div></body>
 </html>`
 
 export const proxy = auth((req) => {

@@ -36,6 +36,12 @@ runs:
     # The copied stylesheet must match the Design repository byte for byte; a
     # stale copy is invisible in review and obvious six months later. Literal
     # colours are reported (not failed) until the sweep removes them.
+    # The subscription portal and the edge 404 are self-contained HTML, so their
+    # palette is generated from tokens.css. Stale output is a silent drift.
+    - name: Generated sub tokens are current
+      run: node scripts/gen-sub-tokens.mjs --check
+      shell: bash
+
     - name: Style drift (tokens pin, no palette literals)
       run: node scripts/check-style-drift.mjs --enforce
       shell: bash

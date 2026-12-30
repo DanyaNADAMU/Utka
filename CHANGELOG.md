@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The subscription portal draws its palette from the park tokens.** The page is
+  one self-contained HTML response — it cannot fetch a stylesheet — so its colours
+  have to be literals, and until now they were hand-written ones (its own blue,
+  purple and slate on top of the same layout). `scripts/gen-sub-tokens.mjs`
+  derives them from `tokens.css` into `src/lib/subTokens.generated.ts`, converting
+  oklch to sRGB because the page is opened by old WebViews on phones. The rule set
+  below the variables, and therefore the layout, is unchanged; the CI step fails
+  if the generated file is stale.
+- **The edge 404 is the same page as everything else**, with the generated palette
+  instead of an inline white-on-black document, so a dark screen no longer gets a
+  flash of white from the page that tells the user the panel does not exist.
+
+### Fixed
+- **A QR code that followed the theme would not scan.** The subscription portal's
+  QR keeps pure black modules on a pure white quiet zone; that is the one colour
+  in this repository that is deliberately literal, and the drift gate says so on
+  the line.
+
+### Changed
 - **The panel renders the park's tokens instead of a hand-written palette.**
   504 palette literals across 33 files (`slate-*`, `emerald-*`, `cyan-*`, `red-*`,
   `amber-*` and the rest) are now semantic classes: `bg-background`, `bg-card`,
