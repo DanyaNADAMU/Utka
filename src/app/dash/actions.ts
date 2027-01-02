@@ -29,7 +29,7 @@ export async function createDeviceAction(formData: FormData) {
 
   const result = await createDevice({ userId: user.id, label, via: 'WEB', role: user.role === 'ADMIN' ? 'ADMIN' : 'USER' });
 
-  if (result.ok) revalidatePath('/dash');
+  if (result.ok) revalidatePath('/');
   return {
     success: result.ok,
     error: result.error,
@@ -45,7 +45,7 @@ export async function revokeDeviceAction(subscriptionId: string) {
   }
 
   const result = await revokeDevice(subscriptionId);
-  if (result.ok) revalidatePath('/dash');
+  if (result.ok) revalidatePath('/');
   return { success: result.ok, error: result.error };
 }
 
@@ -57,7 +57,7 @@ export async function resumeDeviceAction(subscriptionId: string) {
   }
 
   const result = await resumeDevice(subscriptionId);
-  if (result.ok) revalidatePath('/dash');
+  if (result.ok) revalidatePath('/');
   return { success: result.ok, error: result.error };
 }
 
@@ -70,7 +70,7 @@ export async function ensureDeviceAwgAction(subscriptionId: string) {
 
   try {
     await ensureDeviceAwgPeers(subscriptionId);
-    revalidatePath('/dash');
+    revalidatePath('/');
     return { success: true };
   } catch (err) {
     console.error('[dash] ensureDeviceAwgAction failed:', err);
@@ -87,7 +87,7 @@ export async function rotateDeviceAwgAction(subscriptionId: string) {
 
   try {
     await rotateDeviceAwgPeers(subscriptionId);
-    revalidatePath('/dash');
+    revalidatePath('/');
     return { success: true };
   } catch (err) {
     console.error('[dash] rotateDeviceAwgAction failed:', err);

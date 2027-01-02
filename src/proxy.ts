@@ -45,6 +45,17 @@ export const proxy = auth((req) => {
     pathname.startsWith('/sub/') ||
     /^\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\.(ya?ml|json|txt))?$/i.test(pathname);
 
+  // Stealth: never confirm /admin exists to unauthenticated or non-admin visitors.
+  if (pathname.startsWith("/admin") && (!req.auth || (req.auth.user as any)?.role !== "ADMIN")) {
+    return new NextResponse(NOT_FOUND_HTML, {
+      status: 404,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "x-robots-tag": "noindex, nofollow, noarchive",
+      },
+    });
+  }
+
   // Unauthenticated visitors to web routes: redirect to sign-in
   if (!req.auth) {
     if (isPublicPath) {
@@ -53,23 +64,6 @@ export const proxy = auth((req) => {
     const signinUrl = new URL(`${basePath}/api/auth/signin`, req.url);
     signinUrl.searchParams.set("callbackUrl", req.url);
     return NextResponse.redirect(signinUrl);
-  }
-
-  // Authenticated user at root: redirect to role workspace
-  if (pathname === "/") {
-    const role = (req.auth.user as any)?.role;
-    return NextResponse.redirect(new URL(`${basePath}${role === "ADMIN" ? "/admin" : "/dash"}`, req.url));
-  }
-
-  // Non-admin trying to access /admin: return generic 404
-  if (pathname.startsWith("/admin") && (req.auth.user as any)?.role !== "ADMIN") {
-    return new NextResponse(NOT_FOUND_HTML, {
-      status: 404,
-      headers: {
-        "content-type": "text/html; charset=utf-8",
-        "x-robots-tag": "noindex, nofollow, noarchive",
-      },
-    });
   }
 
   const res = NextResponse.next();

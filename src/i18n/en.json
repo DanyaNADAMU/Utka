@@ -50,7 +50,8 @@
     "awg_show_qr": "Show QR code",
     "awg_download_conf": "Download .conf",
     "awg_download_zip": "All (.zip)",
-    "awg_qr_hint": "Scan in AmneziaWG or AmneziaVPN"
+    "awg_qr_hint": "Scan in AmneziaWG or AmneziaVPN",
+    "admin_link": "Admin"
   },
   "admin": {
     "sidebar": {

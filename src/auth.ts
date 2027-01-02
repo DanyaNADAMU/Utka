@@ -7,15 +7,27 @@ import { getSettings } from "@/lib/settings"
 
 const appBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").replace(/\/+$/, "")
 
+export const authentikProviderOptions = {
+  clientId: process.env.AUTHENTIK_CLIENT_ID,
+  clientSecret: process.env.AUTHENTIK_CLIENT_SECRET,
+  issuer: process.env.AUTHENTIK_ISSUER,
+  // Authelia v4.39 rejects authorization requests without `state` (>= 8 chars),
+  // whereas Auth.js v5 defaults to `checks: ["pkce"]` only.
+  checks: ["pkce", "state"] as ("pkce" | "state")[],
+  // Request `groups` explicitly so role sync works when the IdP emits groups
+  // in the ID token (Authelia claims_policy) rather than only in userinfo.
+  authorization: {
+    params: {
+      scope: "openid profile email groups",
+    },
+  },
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...(appBasePath ? { basePath: `${appBasePath}/api/auth` } : {}),
   trustHost: true,
   providers: [
-    AuthentikProvider({
-      clientId: process.env.AUTHENTIK_CLIENT_ID,
-      clientSecret: process.env.AUTHENTIK_CLIENT_SECRET,
-      issuer: process.env.AUTHENTIK_ISSUER,
-    }),
+    AuthentikProvider(authentikProviderOptions),
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
