@@ -15,6 +15,7 @@ export interface AwgRenderNode {
   labelRu: string;
   endpointHost: string;
   endpointPort: number;
+  subnetV4?: string;
   publicKey: string;
   headerProtectionKey: string;
   exitRegion: string;
@@ -48,15 +49,79 @@ export function parseProtoMode(raw: string | null | undefined): ProtoMode {
   return 'all';
 }
 
-export function renderAwgClientConf(peer: AwgRenderPeer, node: AwgRenderNode): string {
+export interface AwgDnsOptions {
+  useGateway?: boolean;
+  gatewayMap?: Record<string, string>;
+  fallback?: string;
+}
+
+export interface ClashDnsInjectionOptions {
+  dohUrl?: string;
+  fallbackDohUrl?: string;
+  dohDirectDomain?: string;
+  dohDirectIp?: string;
+  bootstrapNameservers?: string[];
+}
+
+const DEFAULT_AWG_DNS = ['1.1.1.1', '1.0.0.1'];
+const IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+
+export function parseGatewayMap(raw: string | null | undefined): Record<string, string> {
+  if (!raw || raw.trim().length === 0) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'string' && IPV4_RE.test(v.trim())) {
+        out[k.trim()] = v.trim();
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function resolveAwgDnsServers(
+  node: Pick<AwgRenderNode, 'slug' | 'subnetV4'>,
+  opts?: AwgDnsOptions,
+): string[] {
+  if (!opts?.useGateway) return [...DEFAULT_AWG_DNS];
+  const fallback = (opts.fallback || '1.1.1.1').trim();
+  const map = opts.gatewayMap || {};
+  const mapped =
+    (node.slug && map[node.slug]) ||
+    (node.subnetV4 && map[node.subnetV4]) ||
+    '';
+  if (mapped && IPV4_RE.test(mapped)) {
+    return mapped === fallback ? [mapped] : [mapped, fallback];
+  }
+  if (node.subnetV4) {
+    const ip = node.subnetV4.split('/')[0] || '';
+    const parts = ip.split('.');
+    if (parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p))) {
+      const gw = `${parts[0]}.${parts[1]}.${parts[2]}.1`;
+      return gw === fallback ? [gw] : [gw, fallback];
+    }
+  }
+  return [...DEFAULT_AWG_DNS];
+}
+
+export function renderAwgClientConf(
+  peer: AwgRenderPeer,
+  node: AwgRenderNode,
+  dnsServers: string[] = DEFAULT_AWG_DNS,
+): string {
   const addresses = [`${peer.ipV4}/32`];
   if (peer.ipV6) addresses.push(`${peer.ipV6}/128`);
+  const dns = dnsServers.length > 0 ? dnsServers : DEFAULT_AWG_DNS;
 
   const lines = [
     '[Interface]',
     `PrivateKey = ${peer.privateKey}`,
     `Address = ${addresses.join(', ')}`,
-    'DNS = 1.1.1.1, 1.0.0.1',
+    `DNS = ${dns.join(', ')}`,
     `MTU = ${node.mtu}`,
     `Jc = ${node.jc}`,
     `Jmin = ${node.jmin}`,
@@ -89,7 +154,12 @@ function yamlQuote(val: string): string {
   return JSON.stringify(val);
 }
 
-export function renderAwgMihomoProxyBlock(peer: AwgRenderPeer, node: AwgRenderNode): string {
+export function renderAwgMihomoProxyBlock(
+  peer: AwgRenderPeer,
+  node: AwgRenderNode,
+  dnsServers: string[] = DEFAULT_AWG_DNS,
+): string {
+  const dns = dnsServers.length > 0 ? dnsServers : DEFAULT_AWG_DNS;
   // RFC 8200 / Mihomo mipstack rejects IPv6 WireGuard interfaces with MTU < 1280
   // at stack creation time (0ms dial failure). Server-side TCPMSS clamping still
   // caps TCP segments to the awg-users link MTU (1100/1200).
@@ -113,7 +183,7 @@ export function renderAwgMihomoProxyBlock(peer: AwgRenderPeer, node: AwgRenderNo
     '    udp: true',
     `    mtu: ${mihomoMtu}`,
     '    remote-dns-resolve: true',
-    '    dns: [1.1.1.1, 1.0.0.1]',
+    `    dns: [${dns.join(', ')}]`,
     '    amnezia-wg-option:',
     '      version: 3',
     `      jc: ${node.jc}`,
@@ -150,14 +220,85 @@ export interface AwgYamlItem {
  * - `protoMode === 'awg'`: emits a minimal AWG-only Clash YAML (for clients
  *   that want pure AmneziaWG in Mihomo).
  */
+/**
+ * Injects an optional fail-open Mihomo `dns:` block and `DIRECT` bypass rules
+ * for the DoH endpoint so the resolver never loops through a proxy node.
+ * Returns the YAML unchanged when `dohUrl` is empty or `dns:` already exists.
+ */
+export function injectClashDns(clashYaml: string, opts?: ClashDnsInjectionOptions): string {
+  const dohUrl = opts?.dohUrl?.trim() || '';
+  if (!dohUrl || !clashYaml) return clashYaml;
+
+  let out = clashYaml;
+  const domain = opts?.dohDirectDomain?.trim() || '';
+  const ip = opts?.dohDirectIp?.trim() || '';
+  const fallback = opts?.fallbackDohUrl?.trim() || 'https://1.1.1.1/dns-query';
+  const bootstrap =
+    opts?.bootstrapNameservers && opts.bootstrapNameservers.length > 0
+      ? opts.bootstrapNameservers
+      : ['1.1.1.1', '8.8.8.8'];
+
+  if (!/^dns:\s*$/m.test(out)) {
+    const nameservers = dohUrl === fallback ? [dohUrl] : [dohUrl, fallback];
+    const fakeIpFilters = [
+      '*.lan',
+      '*.local',
+      ...(domain ? [domain] : []),
+    ];
+    const dnsBlock = [
+      'dns:',
+      '  enable: true',
+      '  ipv6: true',
+      '  enhanced-mode: fake-ip',
+      '  default-nameserver:',
+      ...bootstrap.map((ns) => `    - ${yamlQuote(ns)}`),
+      '  proxy-server-nameserver:',
+      ...bootstrap.map((ns) => `    - ${yamlQuote(ns)}`),
+      '  nameserver:',
+      ...nameservers.map((ns) => `    - ${yamlQuote(ns)}`),
+      '  fake-ip-filter:',
+      ...fakeIpFilters.map((f) => `    - ${yamlQuote(f)}`),
+    ].join('\n');
+
+    if (/^rules:\s*$/m.test(out)) {
+      out = out.replace(/^rules:\s*$/m, (m) => `${dnsBlock}\n${m}`);
+    } else {
+      out = `${out.trimEnd()}\n${dnsBlock}\n`;
+    }
+  }
+
+  const bypassRules: string[] = [];
+  if (domain && !out.includes(`DOMAIN,${domain},DIRECT`)) {
+    bypassRules.push(`  - DOMAIN,${domain},DIRECT`);
+  }
+  if (ip && IPV4_RE.test(ip) && !out.includes(`IP-CIDR,${ip}/32,DIRECT,no-resolve`)) {
+    bypassRules.push(`  - IP-CIDR,${ip}/32,DIRECT,no-resolve`);
+  }
+  if (bypassRules.length > 0 && /^rules:\s*$/m.test(out)) {
+    out = out.replace(/^rules:\s*$/m, (m) => `${m}\n${bypassRules.join('\n')}`);
+  }
+
+  return out;
+}
+
+export interface InjectAwgOptions {
+  awgDns?: AwgDnsOptions;
+  clashDns?: ClashDnsInjectionOptions;
+}
+
 export function injectAwgIntoClashYaml(
   clashYaml: string,
   items: AwgYamlItem[],
   protoMode: ProtoMode = 'all',
+  opts?: InjectAwgOptions,
 ): string {
-  if (protoMode === 'vless' || items.length === 0) return clashYaml;
+  if (protoMode === 'vless' || items.length === 0) {
+    return injectClashDns(clashYaml, opts?.clashDns);
+  }
 
-  const awgProxyBlocks = items.map((it) => renderAwgMihomoProxyBlock(it.peer, it.node)).join('\n');
+  const awgProxyBlocks = items
+    .map((it) => renderAwgMihomoProxyBlock(it.peer, it.node, resolveAwgDnsServers(it.node, opts?.awgDns)))
+    .join('\n');
   const warpNames = items
     .filter((it) => it.node.egressKind === 'WARP')
     .map((it) => it.node.labelEn);
@@ -204,24 +345,26 @@ export function injectAwgIntoClashYaml(
       ...proxyChoices.map((n) => `      - ${yamlQuote(n)}`),
     );
 
-    return [
-      'mixed-port: 7890',
-      'allow-lan: false',
-      'mode: rule',
-      'log-level: info',
-      'ipv6: true',
-      'proxies:',
-      awgProxyBlocks,
-      'proxy-groups:',
-      ...groupLines,
-      'rules:',
-      '  - GEOIP,LAN,DIRECT,no-resolve',
-      '  - DOMAIN-SUFFIX,nada.mu,DIRECT',
-      '  - DOMAIN-SUFFIX,ru,DIRECT',
-      '  - GEOIP,RU,DIRECT,no-resolve',
-      '  - MATCH,Proxy',
-      '',
-    ].join('\n');
+    return injectClashDns(
+      [
+        'mixed-port: 7890',
+        'allow-lan: false',
+        'mode: rule',
+        'log-level: info',
+        'ipv6: true',
+        'proxies:',
+        awgProxyBlocks,
+        'proxy-groups:',
+        ...groupLines,
+        'rules:',
+        '  - GEOIP,LAN,DIRECT,no-resolve',
+        '  - DOMAIN-SUFFIX,ru,DIRECT',
+        '  - GEOIP,RU,DIRECT,no-resolve',
+        '  - MATCH,Proxy',
+        '',
+      ].join('\n'),
+      opts?.clashDns,
+    );
   }
 
   let out = clashYaml;
@@ -267,5 +410,5 @@ export function injectAwgIntoClashYaml(
     );
   }
 
-  return out;
+  return injectClashDns(out, opts?.clashDns);
 }

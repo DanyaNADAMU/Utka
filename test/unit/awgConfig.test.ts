@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   injectAwgIntoClashYaml,
+  injectClashDns,
+  parseGatewayMap,
   parseProtoMode,
   renderAwgClientConf,
   renderAwgMihomoProxyBlock,
+  resolveAwgDnsServers,
   type AwgYamlItem,
 } from '@/lib/awgConfig';
 import { buildAwgConfFilename } from '@/lib/awgService';
@@ -17,6 +20,7 @@ const sampleItems: AwgYamlItem[] = [
       labelRu: 'AWG·Floe (WARP)',
       endpointHost: '93.127.223.63',
       endpointPort: 5555,
+      subnetV4: '10.67.1.0/24',
       publicKey: 'nivXwy7wNLucbic7/9bF7Zf1xnhyMvlL8jMT6yhrsBM=',
       headerProtectionKey: '9Cx28jhI1JIrOTtfPHWIQeWMDu7CN5FRbOJshZtkHGs=',
       exitRegion: 'Frankfurt',
@@ -196,5 +200,57 @@ describe('awgConfig', () => {
     // End of central directory signature at tail
     expect(zip.readUInt32LE(zip.length - 22)).toBe(0x06054b50);
     expect(zip.readUInt16LE(zip.length - 12)).toBe(1);
+  });
+
+  it('resolves fail-open gateway DNS for AWG nodes and relay slices', () => {
+    expect(resolveAwgDnsServers(sampleItems[0].node)).toEqual(['1.1.1.1', '1.0.0.1']);
+    expect(resolveAwgDnsServers(sampleItems[0].node, { useGateway: true })).toEqual([
+      '10.67.1.1',
+      '1.1.1.1',
+    ]);
+    const relayNode = { slug: 'berg-floe', subnetV4: '10.67.12.0/24' };
+    const gwMap = parseGatewayMap('{"10.67.12.0/24":"10.67.2.1"}');
+    expect(resolveAwgDnsServers(relayNode, { useGateway: true, gatewayMap: gwMap })).toEqual([
+      '10.67.2.1',
+      '1.1.1.1',
+    ]);
+    const conf = renderAwgClientConf(sampleItems[0].peer, sampleItems[0].node, ['10.67.1.1', '1.1.1.1']);
+    expect(conf).toContain('DNS = 10.67.1.1, 1.1.1.1');
+    const block = renderAwgMihomoProxyBlock(sampleItems[0].peer, sampleItems[0].node, ['10.67.1.1', '1.1.1.1']);
+    expect(block).toContain('dns: [10.67.1.1, 1.1.1.1]');
+  });
+
+  it('injects fail-open DoH DNS block and DIRECT bypass rules only when configured', () => {
+    expect(injectClashDns(sampleClash, {})).toBe(sampleClash);
+    const out = injectClashDns(sampleClash, {
+      dohUrl: 'https://dns.example.invalid/TOKEN_PLACEHOLDER',
+      fallbackDohUrl: 'https://1.1.1.1/dns-query',
+      dohDirectDomain: 'dns.example.invalid',
+      dohDirectIp: '203.0.113.10',
+    });
+    expect(out).toContain('dns:\n  enable: true');
+    expect(out).toContain('"https://dns.example.invalid/TOKEN_PLACEHOLDER"');
+    expect(out).toContain('"https://1.1.1.1/dns-query"');
+    expect(out).toContain('"dns.example.invalid"');
+    expect(out).toContain('  - DOMAIN,dns.example.invalid,DIRECT');
+    expect(out).toContain('  - IP-CIDR,203.0.113.10/32,DIRECT,no-resolve');
+    // Idempotent: second call does not duplicate dns: or bypass rules
+    expect(injectClashDns(out, {
+      dohUrl: 'https://dns.example.invalid/TOKEN_PLACEHOLDER',
+      dohDirectDomain: 'dns.example.invalid',
+      dohDirectIp: '203.0.113.10',
+    })).toBe(out);
+  });
+
+  it('injects DoH DNS even in vless-only mode when clashDns is configured', () => {
+    const out = injectAwgIntoClashYaml(sampleClash, sampleItems, 'vless', {
+      clashDns: {
+        dohUrl: 'https://dns.example.invalid/TOKEN_PLACEHOLDER',
+        dohDirectDomain: 'dns.example.invalid',
+      },
+    });
+    expect(out).not.toContain('amnezia-wg-option:');
+    expect(out).toContain('dns:\n  enable: true');
+    expect(out).toContain('  - DOMAIN,dns.example.invalid,DIRECT');
   });
 });

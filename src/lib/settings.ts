@@ -18,6 +18,15 @@ export const DEFAULT_SETTINGS = {
   ALLOW_CLI_PROVISION: 'false',
   // Background sweep that revokes devices of accounts deactivated in Authentik.
   AUTHENTIK_SYNC_ENABLED: 'false',
+  // Optional park DNS integration (fail-open, KPV16A). Empty defaults keep
+  // generic public-repo behaviour (1.1.1.1 / 1.0.0.1, no injected dns: block).
+  AWG_DNS_USE_GATEWAY: process.env.AWG_DNS_USE_GATEWAY || 'false',
+  AWG_DNS_FALLBACK: process.env.AWG_DNS_FALLBACK || '1.1.1.1',
+  AWG_DNS_GATEWAY_MAP: process.env.AWG_DNS_GATEWAY_MAP || '',
+  DOH_URL: process.env.DOH_URL || '',
+  DOH_FALLBACK_URL: process.env.DOH_FALLBACK_URL || 'https://1.1.1.1/dns-query',
+  DOH_DIRECT_DOMAIN: process.env.DOH_DIRECT_DOMAIN || '',
+  DOH_DIRECT_IP: process.env.DOH_DIRECT_IP || '',
 } as const;
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS | string;
