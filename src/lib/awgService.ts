@@ -7,11 +7,15 @@ import {
   isAwgCryptoConfigured,
 } from '@/lib/awgCrypto';
 import {
+  parseGatewayMap,
   renderAwgClientConf,
+  resolveAwgDnsServers,
+  type AwgDnsOptions,
   type AwgRenderNode,
   type AwgRenderPeer,
   type AwgYamlItem,
 } from '@/lib/awgConfig';
+import { getSettings } from '@/lib/settings';
 import { buildZip } from '@/lib/awgZip';
 import { syncAwgPeerAdd, syncAwgPeerRemove } from '@/lib/awgSync';
 
@@ -46,6 +50,7 @@ function toRenderNode(node: {
   labelRu: string;
   endpointHost: string;
   endpointPort: number;
+  subnetV4: string;
   publicKey: string;
   headerProtectionKeyEnc: string;
   exitRegion: string;
@@ -72,6 +77,7 @@ function toRenderNode(node: {
     labelRu: node.labelRu,
     endpointHost: node.endpointHost,
     endpointPort: node.endpointPort,
+    subnetV4: node.subnetV4,
     publicKey: node.publicKey,
     headerProtectionKey: decryptAwgSecret(node.headerProtectionKeyEnc),
     exitRegion: node.exitRegion,
@@ -286,6 +292,15 @@ export function buildAwgConfFilename(slug: string, egressKind: string): string {
   return `${stem}.conf`;
 }
 
+async function loadAwgDnsOptions(): Promise<AwgDnsOptions> {
+  const settings = await getSettings();
+  return {
+    useGateway: settings.AWG_DNS_USE_GATEWAY === 'true',
+    gatewayMap: parseGatewayMap(settings.AWG_DNS_GATEWAY_MAP),
+    fallback: settings.AWG_DNS_FALLBACK || '1.1.1.1',
+  };
+}
+
 export async function getDeviceAwgConf(
   subscriptionId: string,
   awgNodeId: string,
@@ -296,9 +311,11 @@ export async function getDeviceAwgConf(
     include: { awgNode: true },
   });
   if (!peer) return null;
+  const node = toRenderNode(peer.awgNode);
+  const dnsOpts = await loadAwgDnsOptions();
   return {
     filename: buildAwgConfFilename(peer.awgNode.slug, peer.awgNode.egressKind),
-    content: renderAwgClientConf(toRenderPeer(peer), toRenderNode(peer.awgNode)),
+    content: renderAwgClientConf(toRenderPeer(peer), node, resolveAwgDnsServers(node, dnsOpts)),
   };
 }
 
@@ -312,14 +329,18 @@ export async function getDeviceAwgZip(
     orderBy: { awgNode: { priority: 'asc' } },
   });
   if (peers.length === 0) return null;
+  const dnsOpts = await loadAwgDnsOptions();
   const sub = peers[0].subscription;
   const safeDev = (sub.deviceLabel || sub.name || 'device')
     .replace(/[^a-zA-Z0-9_-]+/g, '-')
     .slice(0, 24) || 'device';
-  const entries = peers.map((peer) => ({
-    name: buildAwgConfFilename(peer.awgNode.slug, peer.awgNode.egressKind),
-    content: renderAwgClientConf(toRenderPeer(peer), toRenderNode(peer.awgNode)),
-  }));
+  const entries = peers.map((peer) => {
+    const node = toRenderNode(peer.awgNode);
+    return {
+      name: buildAwgConfFilename(peer.awgNode.slug, peer.awgNode.egressKind),
+      content: renderAwgClientConf(toRenderPeer(peer), node, resolveAwgDnsServers(node, dnsOpts)),
+    };
+  });
   return {
     filename: `awg-${safeDev}.zip`,
     content: buildZip(entries),

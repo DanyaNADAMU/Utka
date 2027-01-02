@@ -5,7 +5,7 @@ import { putRawPayload } from '@/lib/rawPayloadCache';
 import { decideUaPin, identifyClient } from '@/lib/clientIdentity';
 import { suspendDevice } from '@/lib/deviceService';
 import { sendSubscriptionWebhook } from '@/lib/webhook';
-import { injectAwgIntoClashYaml, parseProtoMode } from '@/lib/awgConfig';
+import { injectAwgIntoClashYaml, parseGatewayMap, parseProtoMode, type InjectAwgOptions } from '@/lib/awgConfig';
 import { ensureDeviceAwgPeers, getDeviceAwgYamlItems } from '@/lib/awgService';
 import type { ProcessSubResult, SubscriptionContext } from '@/lib/subscriptionTypes';
 
@@ -319,8 +319,22 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
       }
     }
 
+    const dnsInjectOpts: InjectAwgOptions = {
+      awgDns: {
+        useGateway: settings.AWG_DNS_USE_GATEWAY === 'true',
+        gatewayMap: parseGatewayMap(settings.AWG_DNS_GATEWAY_MAP),
+        fallback: settings.AWG_DNS_FALLBACK || '1.1.1.1',
+      },
+      clashDns: {
+        dohUrl: settings.DOH_URL || '',
+        fallbackDohUrl: settings.DOH_FALLBACK_URL || 'https://1.1.1.1/dns-query',
+        dohDirectDomain: settings.DOH_DIRECT_DOMAIN || '',
+        dohDirectIp: settings.DOH_DIRECT_IP || '',
+      },
+    };
+
     if (protoMode === 'awg' && awgItems.length > 0) {
-      const awgOnlyYaml = injectAwgIntoClashYaml('', awgItems, 'awg');
+      const awgOnlyYaml = injectAwgIntoClashYaml('', awgItems, 'awg', dnsInjectOpts);
       const encodedName = encodeURIComponent(profileName);
       const ext = forceClash ? '.yaml' : '';
       return {
@@ -350,9 +364,7 @@ export async function deviceSubscriptionPath(ctx: SubscriptionContext): Promise<
       const subRes = await fetch(convertUrl, { headers: { 'User-Agent': userAgent } });
       if (subRes.ok) {
         let converted = (await subRes.text()).replace(/client-fingerprint: random/g, 'client-fingerprint: chrome');
-        if (protoMode === 'all' && awgItems.length > 0 && /^proxies:\s*$/m.test(converted) && /^proxy-groups:\s*$/m.test(converted)) {
-          converted = injectAwgIntoClashYaml(converted, awgItems, 'all');
-        }
+        converted = injectAwgIntoClashYaml(converted, awgItems, protoMode, dnsInjectOpts);
         const contentType = subRes.headers.get('content-type') || 'text/plain; charset=utf-8';
         const encodedName = encodeURIComponent(profileName);
         const ext = forceClash ? '.yaml' : '';
