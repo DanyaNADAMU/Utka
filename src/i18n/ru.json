@@ -50,7 +50,8 @@
     "awg_show_qr": "Показать QR-код",
     "awg_download_conf": "Скачать .conf",
     "awg_download_zip": "Все (.zip)",
-    "awg_qr_hint": "Сканируйте в AmneziaWG или AmneziaVPN"
+    "awg_qr_hint": "Сканируйте в AmneziaWG или AmneziaVPN",
+    "admin_link": "Админка"
   },
   "admin": {
     "sidebar": {
