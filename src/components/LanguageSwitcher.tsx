@@ -1,12 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTranslation } from '@/i18n/LanguageProvider';
+import { Globe } from 'lucide-react';
 
 export default function LanguageSwitcher() {
   const router = useRouter();
-  // We can just read from document.cookie, but let's do a simple toggle
-  const currentLocale = typeof document !== 'undefined' ? (document.cookie.includes('NEXT_LOCALE=en') ? 'en' : 'ru') : 'ru';
+  const currentLocale =
+    typeof document !== 'undefined'
+      ? (document.cookie.includes('NEXT_LOCALE=en') ? 'en' : 'ru')
+      : 'ru';
 
   const toggleLanguage = () => {
     const newLocale = currentLocale === 'ru' ? 'en' : 'ru';
@@ -17,14 +19,14 @@ export default function LanguageSwitcher() {
 
   return (
     <button
+      type="button"
       onClick={toggleLanguage}
-      className="flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-muted transition-colors border border-border"
-      title="Switch Language"
+      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors text-xs font-mono font-medium uppercase"
+      title="Switch language / Переключить язык"
+      aria-label="Switch language"
     >
-      <span className="text-lg leading-none">{currentLocale === 'ru' ? '🇷🇺' : '🇬🇧'}</span>
-      <span className="text-sm font-medium uppercase tracking-wider text-foreground">
-        {currentLocale}
-      </span>
+      <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+      <span>{currentLocale}</span>
     </button>
   );
 }

@@ -26,8 +26,17 @@ export const authentikProviderOptions = {
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...(appBasePath ? { basePath: `${appBasePath}/api/auth` } : {}),
   trustHost: true,
+  pages: {
+    signIn: "/login",
+  },
   providers: [
-    AuthentikProvider(authentikProviderOptions),
+    {
+      ...AuthentikProvider(authentikProviderOptions),
+      // Keep provider `id: "authentik"` so the registered OIDC callback path
+      // stays `/api/auth/callback/authentik`, while never exposing the old IdP
+      // brand name to users.
+      name: "nada.mu",
+    },
   ],
   callbacks: {
     async signIn({ user, account, profile }) {

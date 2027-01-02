@@ -153,7 +153,7 @@ export default function NodeDetailClient({
                 <span className="font-mono">{node.address}:{node.port}</span>
               </span>
               <span className="flex items-center space-x-2">
-                <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-primary shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.5)]'}`}></div>
+                <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-success' : 'bg-destructive'}`}></div>
                 <span className={isOnline ? 'text-primary' : 'text-destructive'}>
                   {isOnline ? 'Online' : 'Offline'}
                 </span>
@@ -166,7 +166,7 @@ export default function NodeDetailClient({
             type="button"
             onClick={handleSyncUsers}
             disabled={isSyncing}
-            className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-primary text-primary hover:bg-primary/90 border border-primary transition-all disabled:opacity-50 font-medium"
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-accent border border-border transition-colors disabled:opacity-50 text-sm font-medium"
           >
             <RefreshCw size={18} className={isSyncing ? 'animate-spin' : ''} />
             <span>{dict.admin?.nodes?.sync_users || 'Sync Users'}</span>
@@ -175,7 +175,7 @@ export default function NodeDetailClient({
             <button
               onClick={handleDelete}
               disabled={isPending}
-              className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-destructive text-destructive hover:bg-destructive border border-destructive transition-all disabled:opacity-50 font-medium"
+              className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-destructive/12 text-destructive hover:bg-destructive/20 border border-destructive/30 transition-colors disabled:opacity-50 text-sm font-medium"
             >
               <Trash2 size={18} />
               <span>{dict.admin.nodes.delete_node || 'Delete Node'}</span>
@@ -362,7 +362,7 @@ export default function NodeDetailClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex items-center space-x-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-xl font-medium transition-colors shadow-lg shadow-primary/20 disabled:opacity-50"
+                className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
               >
                 <Save size={18} />
                 <span>{isPending ? dict.common.loading : (dict.common.save || 'Save Changes')}</span>
@@ -465,7 +465,7 @@ function CodeBlock({ title, code, description }: { title: string; code: string; 
         <button
           type="button"
           onClick={handleCopy}
-          className="text-xs bg-primary hover:bg-primary/90 text-primary border border-primary px-3 py-1.5 rounded-lg font-medium transition-all"
+          className="text-xs bg-secondary hover:bg-accent text-secondary-foreground border border-border px-3 py-1.5 rounded-md font-medium transition-colors"
         >
           {copied ? 'Скопировано!' : 'Копировать'}
         </button>

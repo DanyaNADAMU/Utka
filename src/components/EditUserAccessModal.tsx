@@ -86,7 +86,7 @@ export default function EditUserAccessModal({
           setSelected(new Set(currentAccess.map(a => `${a.nodeId}:${a.inboundTag}`)));
           setIsOpen(true);
         }}
-        className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary border border-primary rounded-xl transition-colors font-medium text-sm flex items-center gap-2"
+        className="px-4 py-2 bg-secondary hover:bg-accent text-secondary-foreground border border-border rounded-lg transition-colors font-medium text-sm flex items-center gap-2"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -129,7 +129,7 @@ export default function EditUserAccessModal({
                               onChange={() => handleToggle(node.id, tag)}
                             />
                             <div className="w-5 h-5 border-2 border-border rounded bg-transparent peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
-                              <svg className={`w-3 h-3 text-foreground pointer-events-none ${isChecked ? 'opacity-100' : 'opacity-0'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg className={`w-3 h-3 text-primary-foreground pointer-events-none ${isChecked ? 'opacity-100' : 'opacity-0'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                               </svg>
                             </div>

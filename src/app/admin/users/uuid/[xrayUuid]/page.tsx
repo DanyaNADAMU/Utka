@@ -91,7 +91,7 @@ export default async function UuidDetailPage({ params }: { params: Promise<{ xra
             <div>
               <p className="text-sm text-muted-foreground mb-1">{dict.admin.users.profile.status || 'Status'}</p>
               {status === 'ACTIVE' && (
-                <span className="bg-primary text-primary border border-primary px-2 py-1 rounded text-sm">
+                <span className="bg-success/12 text-success border border-success/30 px-2 py-0.5 rounded-full text-xs font-medium">
                   {dict.admin.users.profile.active || 'Active'}
                 </span>
               )}

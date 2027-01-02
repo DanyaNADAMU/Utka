@@ -64,12 +64,12 @@ export default function AddDeviceForm({ disabled }: { disabled: boolean }) {
         onChange={(e) => setLabel(e.target.value)}
         placeholder={t.device_label_placeholder}
         maxLength={64}
-        className="flex-1 px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+        className="flex-1 h-10 px-3.5 rounded-lg bg-background border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
       />
       <button
         type="submit"
         disabled={loading}
-        className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-60 text-foreground font-semibold transition-colors"
+        className="h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground text-sm font-medium transition-colors"
       >
         {t.device_add}
       </button>

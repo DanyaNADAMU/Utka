@@ -48,20 +48,22 @@ export default function DeviceActions({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 shrink-0">
       {(state === 'SUSPENDED' || pendingReason) && (
         <button
+          type="button"
           onClick={() => run('resume')}
           disabled={loading}
-          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary hover:bg-primary/90 disabled:opacity-60 transition-colors"
+          className="h-7 px-2.5 text-xs font-medium rounded-md border border-success/30 bg-success/12 text-success hover:bg-success/20 disabled:opacity-60 transition-colors"
         >
           {pendingReason ? t.device_confirm : t.device_resume}
         </button>
       )}
       <button
+        type="button"
         onClick={() => run('revoke')}
         disabled={loading}
-        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-destructive text-destructive hover:bg-destructive disabled:opacity-60 transition-colors"
+        className="h-7 px-2.5 text-xs font-medium rounded-md border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20 disabled:opacity-60 transition-colors"
       >
         {t.device_revoke}
       </button>
