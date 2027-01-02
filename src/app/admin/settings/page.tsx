@@ -219,7 +219,7 @@ export default async function SettingsPage() {
           <div className="pt-6 border-t border-border flex justify-end">
             <button 
               type="submit" 
-              className="px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg transition-colors shadow-lg shadow-primary/20 hover:shadow-primary/30"
+              className="px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-lg transition-colors"
             >
               {dict.admin.settings.save_button}
             </button>

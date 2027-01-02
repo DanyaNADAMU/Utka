@@ -38,6 +38,7 @@ export const proxy = auth((req) => {
 
   // Subscription delivery endpoints and auth/health probes must stay public
   const isPublicPath =
+    pathname === '/login' ||
     pathname.startsWith('/api/auth') ||
     pathname === '/api/health' ||
     pathname.startsWith('/api/health/') ||
@@ -56,14 +57,17 @@ export const proxy = auth((req) => {
     });
   }
 
-  // Unauthenticated visitors to web routes: redirect to sign-in
+  // Unauthenticated visitors to web routes: redirect to branded sign-in page
   if (!req.auth) {
     if (isPublicPath) {
       return NextResponse.next();
     }
-    const signinUrl = new URL(`${basePath}/api/auth/signin`, req.url);
-    signinUrl.searchParams.set("callbackUrl", req.url);
-    return NextResponse.redirect(signinUrl);
+    const loginUrl = new URL(`${basePath}/login`, req.url);
+    const relativeTarget = `${req.nextUrl.pathname}${req.nextUrl.search}`;
+    if (relativeTarget && relativeTarget !== "/") {
+      loginUrl.searchParams.set("callbackUrl", relativeTarget);
+    }
+    return NextResponse.redirect(loginUrl);
   }
 
   const res = NextResponse.next();

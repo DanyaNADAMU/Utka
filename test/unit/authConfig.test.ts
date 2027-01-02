@@ -19,7 +19,7 @@ describe('Authelia OIDC compatibility and root cabinet routing', () => {
 
   it('keeps /admin stealth 404 ahead of the unauthenticated signin redirect', () => {
     const adminCheckIdx = proxySrc.indexOf('pathname.startsWith("/admin")');
-    const unauthRedirectIdx = proxySrc.indexOf('const signinUrl = new URL(');
+    const unauthRedirectIdx = proxySrc.indexOf('const loginUrl = new URL(');
     expect(adminCheckIdx).toBeGreaterThan(-1);
     expect(unauthRedirectIdx).toBeGreaterThan(adminCheckIdx);
   });
@@ -32,5 +32,13 @@ describe('Authelia OIDC compatibility and root cabinet routing', () => {
   it('revalidates root cabinet path instead of /dash', () => {
     expect(actionsSrc).not.toContain("revalidatePath('/dash')");
     expect(actionsSrc).toContain("revalidatePath('/')");
+  });
+
+  it('uses custom /login page and hides Authentik brand name', () => {
+    const loginSrc = readFileSync(resolve(process.cwd(), 'src/app/login/page.tsx'), 'utf8');
+    expect(authSrc).toContain('signIn: "/login"');
+    expect(authSrc).toContain('name: "nada.mu"');
+    expect(proxySrc).toContain("pathname === '/login'");
+    expect(loginSrc.toLowerCase()).not.toContain('sign in with authentik');
   });
 });

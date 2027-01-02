@@ -9,7 +9,15 @@
     "copied": "Copied",
     "downloaded": "Downloaded",
     "uploaded": "Uploaded",
-    "sign_out": "Sign out"
+    "sign_out": "Sign out",
+    "back_to_cabinet": "My devices"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Manage your devices and proxy subscriptions with your nada.mu account.",
+    "button": "Sign in",
+    "hint": "Single sign-on via auth.nada.mu",
+    "error": "Sign-in could not be completed. Please try again."
   },
   "dashboard": {
     "title": "My Connections",
@@ -167,7 +175,7 @@
       "max_concurrent_ips_desc": "0 disables the check. Exceeding it notifies first; it never cuts an established session silently.",
       "allow_cli_provision": "Allow CLI provisioning without SSO",
       "allow_cli_provision_desc": "Break-glass only: lets `utka user add` create a subscription while the device model is on.",
-      "authentik_sync": "Revoke on Authentik deactivation",
+      "authentik_sync": "Revoke on account deactivation",
       "authentik_sync_desc": "When on, the core periodically revokes devices of accounts that were deactivated or moved to Guests. Requires an API token in the container environment."
     },
     "xray": {

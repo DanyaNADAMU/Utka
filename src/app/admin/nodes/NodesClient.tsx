@@ -141,7 +141,7 @@ export default function NodesClient({
       <div className="mb-4 flex justify-end">
         <button
           onClick={() => openCreateModal()}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2 shadow-lg shadow-primary/20"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
         >
           <Plus size={18} />
           <span>{dict.admin.nodes.add_node}</span>
@@ -183,7 +183,7 @@ export default function NodesClient({
                   <td className="p-4 text-foreground font-mono text-sm">{(node as any).xrayPort || 8443}</td>
                   <td className="p-4">
                     {node.isActive ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary border border-primary">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success/12 text-success border border-success/30">
                         Active
                       </span>
                     ) : (
@@ -194,7 +194,7 @@ export default function NodesClient({
                   </td>
                   <td className="p-4">
                     <div className="flex items-center space-x-2">
-                      <div className={`w-2 h-2 rounded-full ${currentStatus[node.id] ? 'bg-primary shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.5)]'}`}></div>
+                      <div className={`w-2 h-2 rounded-full ${currentStatus[node.id] ? 'bg-success' : 'bg-destructive'}`}></div>
                       <span className={`text-sm font-medium ${currentStatus[node.id] ? 'text-primary' : 'text-destructive'}`}>
                         {currentStatus[node.id] ? 'Online' : 'Offline'}
                       </span>
@@ -358,7 +358,7 @@ export default function NodesClient({
                 type="submit"
                 form="node-form"
                 disabled={isPending}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-primary/20 disabled:opacity-50"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
               >
                 {isPending ? dict.common.loading : dict.common.save}
               </button>

@@ -67,18 +67,18 @@ export default function AwgDeviceSection({
           <div className="flex items-center gap-1.5">
             <a
               href={`${basePath}/api/devices/${subscriptionId}/awg/zip`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg bg-primary hover:bg-primary/90 text-primary border border-primary transition-colors"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md bg-secondary hover:bg-accent text-secondary-foreground border border-border transition-colors"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               {t.awg_download_zip}
             </a>
             <button
               type="button"
               onClick={handleRotate}
               disabled={busy}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg bg-muted hover:bg-secondary text-foreground border border-border disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md bg-card hover:bg-muted text-foreground border border-border disabled:opacity-60 transition-colors"
             >
-              <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
               {t.awg_rotate}
             </button>
           </div>
@@ -87,7 +87,7 @@ export default function AwgDeviceSection({
             type="button"
             onClick={handleGenerate}
             disabled={busy}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-lg bg-primary hover:bg-primary/90 text-primary border border-primary disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md bg-secondary hover:bg-accent text-secondary-foreground border border-border disabled:opacity-60 transition-colors"
           >
             {t.awg_generate}
           </button>
@@ -131,11 +131,11 @@ export default function AwgDeviceSection({
 
       {qrTarget && (
         <div
-          className="fixed inset-0 z-50 bg-scrim/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setQrTarget(null)}
         >
           <div
-            className="bg-card border border-border rounded-2xl p-5 max-w-xs w-full space-y-4 shadow-2xl"
+            className="bg-card border border-border rounded-xl p-5 max-w-xs w-full space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

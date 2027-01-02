@@ -1,28 +1,39 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+  ArrowLeft,
+  LayoutDashboard,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Server,
+  Settings,
+  Users,
+  X,
+} from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeSwitcher from './ThemeSwitcher';
 import GlobalAutoRefresh from './GlobalAutoRefresh';
-import { ShieldCheck } from 'lucide-react';
+import duckMark from '@/app/icon.png';
 
 export default function AdminSidebar({ userEmail }: { userEmail: string }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
-  const dict = useTranslation();
+  const dict = useTranslation() as any;
 
   const links = [
-    { href: '/admin', label: dict.admin.sidebar.dashboard, icon: '📊' },
-    { href: '/admin/users', label: dict.admin.sidebar.users, icon: '👥' },
-    { href: '/admin/nodes', label: dict.admin.sidebar.nodes, icon: '🖥️' },
-    { href: '/admin/settings', label: dict.admin.sidebar.settings, icon: '🛠️' },
+    { href: '/admin', label: dict.admin.sidebar.dashboard, icon: LayoutDashboard },
+    { href: '/admin/users', label: dict.admin.sidebar.users, icon: Users },
+    { href: '/admin/nodes', label: dict.admin.sidebar.nodes, icon: Server },
+    { href: '/admin/settings', label: dict.admin.sidebar.settings, icon: Settings },
   ];
 
-  // Close mobile sidebar on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -30,98 +41,125 @@ export default function AdminSidebar({ userEmail }: { userEmail: string }) {
   return (
     <>
       {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between p-4 bg-card border-b border-border w-full shrink-0 z-40 relative">
-        <Link href="/" className="flex items-center gap-2.5">
-          <ShieldCheck className="w-7 h-7 text-primary shrink-0" />
-          <h1 className="font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent text-xl">
-            Dash
-          </h1>
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-card border-b border-border w-full shrink-0 z-40 relative">
+        <Link href="/admin" className="flex items-center gap-2.5">
+          <Image src={duckMark} alt="nada.mu" width={26} height={26} className="rounded-md shrink-0" />
+          <span className="font-semibold tracking-tight text-foreground text-sm">dash.nada.mu</span>
         </Link>
-        <button 
+        <button
+          type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="text-foreground p-2 rounded-lg hover:bg-muted transition-colors"
-          title="Меню"
+          className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border bg-background text-foreground hover:bg-muted transition-colors"
+          aria-label="Menu"
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
-          </svg>
+          {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         </button>
       </div>
 
       {/* Mobile Overlay */}
       {mobileOpen && (
-        <div 
-          className="md:hidden fixed inset-0 bg-scrim/70 z-40 backdrop-blur-sm" 
-          onClick={() => setMobileOpen(false)} 
+        <div
+          className="md:hidden fixed inset-0 bg-scrim z-40 backdrop-blur-sm"
+          onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`
-        fixed md:relative z-50 h-full inset-y-0 left-0
-        ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        ${collapsed ? 'md:w-20' : 'md:w-64'} w-64
-        bg-card border-r border-border flex flex-col transition-all duration-300 shrink-0
-      `}>
-        <div className={`h-20 border-b border-border flex items-center ${collapsed ? 'justify-center' : 'justify-between px-6'}`}>
-        {!collapsed && (
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <ShieldCheck className="w-7 h-7 text-primary shrink-0" />
-            <h1 className="font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent truncate transition-all duration-300 text-xl">
-              Dash
-            </h1>
-          </Link>
-        )}
-        <button 
-          onClick={() => setCollapsed(!collapsed)}
-          className="hidden md:block text-foreground p-2 rounded-lg hover:bg-muted transition-colors flex-shrink-0"
-          title="Меню"
+      <aside
+        className={`fixed md:relative z-50 h-full inset-y-0 left-0
+          ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+          ${collapsed ? 'md:w-16' : 'md:w-60'} w-60
+          bg-card border-r border-border flex flex-col transition-all duration-200 shrink-0`}
+      >
+        <div
+          className={`h-14 border-b border-border flex items-center ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
-          </svg>
-        </button>
-      </div>
-      
-      <nav className="flex-1 p-4 space-y-2 overflow-x-hidden custom-scrollbar">
-        {links.map(link => {
-          const isActive = pathname === link.href;
-          return (
-            <Link 
-              key={link.href} 
-              href={link.href} 
-              className={`flex items-center ${collapsed ? 'justify-center px-0' : 'space-x-3 px-4'} py-3 text-foreground rounded-xl transition-all duration-200
-                ${isActive ? 'bg-muted text-foreground border border-border shadow-sm' : 'hover:bg-muted hover:text-foreground border border-transparent'}`}
-              title={collapsed ? link.label : undefined}
-            >
-              <span className={`text-lg transition-transform ${isActive && !collapsed ? 'scale-110' : ''}`}>{link.icon}</span>
-              {!collapsed && <span className="font-medium text-sm whitespace-nowrap">{link.label}</span>}
+          {!collapsed && (
+            <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
+              <Image src={duckMark} alt="nada.mu" width={26} height={26} className="rounded-md shrink-0" />
+              <span className="font-semibold tracking-tight text-foreground truncate text-sm">
+                dash.nada.mu
+              </span>
             </Link>
-          );
-        })}
-      </nav>
-      
-      <div className={`p-4 border-t border-border flex flex-col items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
-        {!collapsed ? (
-          <div className="flex items-center justify-between w-full gap-2">
-            <ThemeSwitcher />
-            <LanguageSwitcher />
-            <GlobalAutoRefresh collapsed={false} />
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            className="hidden md:inline-flex items-center justify-center h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+            title="Toggle sidebar"
+            aria-label="Toggle sidebar"
+          >
+            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1 overflow-x-hidden">
+          {links.map((link) => {
+            const Icon = link.icon;
+            const isActive =
+              link.href === '/admin' ? pathname === '/admin' : pathname.startsWith(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`flex items-center ${
+                  collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+                } h-9 rounded-lg text-sm font-medium transition-colors border ${
+                  isActive
+                    ? 'bg-accent text-accent-foreground border-border'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground border-transparent'
+                }`}
+                title={collapsed ? link.label : undefined}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!collapsed && <span className="truncate">{link.label}</span>}
+              </Link>
+            );
+          })}
+
+          <div className="pt-2 mt-2 border-t border-border">
+            <Link
+              href="/"
+              className={`flex items-center ${
+                collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+              } h-9 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors`}
+              title={collapsed ? dict.common?.back_to_cabinet || 'My devices' : undefined}
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              {!collapsed && (
+                <span className="truncate">{dict.common?.back_to_cabinet || 'My devices'}</span>
+              )}
+            </Link>
           </div>
-        ) : (
-          <GlobalAutoRefresh collapsed={true} />
-        )}
-        {!collapsed ? (
-          <div className="text-xs font-medium text-muted-foreground truncate bg-background px-3 py-2.5 rounded-lg border border-border w-full text-center">
-            {userEmail}
-          </div>
-        ) : (
-          <div className="text-xs font-medium text-muted-foreground truncate w-10 h-10 rounded-full bg-background flex items-center justify-center border border-border shadow-inner" title={userEmail}>
-            {userEmail.charAt(0).toUpperCase()}
-          </div>
-        )}
-      </div>
-    </aside>
+        </nav>
+
+        <div className="p-3 border-t border-border flex flex-col gap-2">
+          {!collapsed ? (
+            <>
+              <GlobalAutoRefresh collapsed={false} />
+              <div className="flex items-center gap-2">
+                <ThemeSwitcher />
+                <LanguageSwitcher />
+              </div>
+              <div className="text-xs font-mono text-muted-foreground truncate bg-background px-2.5 py-2 rounded-lg border border-border">
+                {userEmail}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <GlobalAutoRefresh collapsed={true} />
+              <div
+                className="text-xs font-mono font-semibold text-muted-foreground w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border"
+                title={userEmail}
+              >
+                {userEmail.charAt(0).toUpperCase()}
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
     </>
   );
 }

@@ -118,7 +118,7 @@ export default function UuidHistoryViewer({ history }: { history: UuidHistoryIte
                       </td>
                       <td className="px-6 py-4 font-sans">
                         {item.status === 'ACTIVE' && (
-                          <span className="bg-primary text-primary border border-primary px-2 py-1 rounded text-xs">
+                          <span className="bg-success/12 text-success border border-success/30 px-2 py-0.5 rounded-full text-xs font-medium">
                             {dict.admin.users.profile.active || 'Active'}
                           </span>
                         )}

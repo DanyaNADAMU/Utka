@@ -34,7 +34,7 @@ export interface TrafficStats {
 
 export default function TrafficTableUI({
   title,
-  traffic
+  traffic,
 }: {
   title: string;
   traffic: TrafficStats;
@@ -42,60 +42,63 @@ export default function TrafficTableUI({
   const dict = useTranslation();
 
   return (
-    <div className="p-6 bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-foreground flex items-center">
-          <Network className="w-5 h-5 mr-2 text-primary" />
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <Network className="w-4 h-4 text-primary" />
           {title}
         </h2>
       </div>
-      
+
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse whitespace-nowrap">
           <thead>
-            <tr className="border-b border-border text-muted-foreground text-sm">
-              <th className="pb-3 px-4 font-medium">{dict.admin.dash.direction}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.speed}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.last_5s}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.last_1m}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.last_1h}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.last_1mo}</th>
-              <th className="pb-3 px-4 font-medium">{dict.admin.users.table.all_time}</th>
+            <tr className="border-b border-border bg-background text-muted-foreground text-xs uppercase tracking-wider">
+              <th className="py-2.5 px-4 font-medium">{dict.admin.dash.direction}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.speed}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.last_5s}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.last_1m}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.last_1h}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.last_1mo}</th>
+              <th className="py-2.5 px-4 font-medium text-right">{dict.admin.users.table.all_time}</th>
             </tr>
           </thead>
-          <tbody className="text-sm text-foreground">
-            <tr className="border-b border-border hover:bg-muted transition-colors">
-              <td className="py-4 px-4 font-medium text-primary flex items-center">
-                <ArrowDown className="w-4 h-4 mr-1" /> {dict.common?.downloaded || dict.admin.users.table.downloaded || 'Download'}
+          <tbody className="text-sm text-foreground font-mono tabular-nums divide-y divide-border">
+            <tr className="hover:bg-muted/60 transition-colors">
+              <td className="py-3 px-4 font-sans font-medium text-success flex items-center gap-1.5">
+                <ArrowDown className="w-3.5 h-3.5" />
+                {dict.common?.downloaded || dict.admin.users.table.downloaded || 'Download'}
               </td>
-              <td className="py-4 px-4">{formatSpeed(traffic.speedDown)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last5sDown)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1mDown)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1hDown)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1moDown)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.totalDown)}</td>
+              <td className="py-3 px-4 text-right">{formatSpeed(traffic.speedDown)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last5sDown)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1mDown)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1hDown)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1moDown)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.totalDown)}</td>
             </tr>
-            <tr className="border-b border-border hover:bg-muted transition-colors">
-              <td className="py-4 px-4 font-medium text-primary flex items-center">
-                <ArrowUp className="w-4 h-4 mr-1" /> {dict.common?.uploaded || dict.admin.users.table.uploaded || 'Upload'}
+            <tr className="hover:bg-muted/60 transition-colors">
+              <td className="py-3 px-4 font-sans font-medium text-primary flex items-center gap-1.5">
+                <ArrowUp className="w-3.5 h-3.5" />
+                {dict.common?.uploaded || dict.admin.users.table.uploaded || 'Upload'}
               </td>
-              <td className="py-4 px-4">{formatSpeed(traffic.speedUp)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last5sUp)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1mUp)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1hUp)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.last1moUp)}</td>
-              <td className="py-4 px-4">{formatBytes(traffic.totalUp)}</td>
+              <td className="py-3 px-4 text-right">{formatSpeed(traffic.speedUp)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last5sUp)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1mUp)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1hUp)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.last1moUp)}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(traffic.totalUp)}</td>
             </tr>
-            <tr className="hover:bg-muted transition-colors font-semibold">
-              <td className="py-4 px-4 text-muted-foreground flex items-center">
-                <Activity className="w-4 h-4 mr-1" /> {dict.admin.users.table.total || 'Total'}
+            <tr className="hover:bg-muted/60 transition-colors font-semibold bg-background/50">
+              <td className="py-3 px-4 font-sans text-muted-foreground flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5" />
+                {dict.admin.users.table.total || 'Total'}
               </td>
-              <td className="py-4 px-4">{formatSpeed(Number(traffic.speedDown) + Number(traffic.speedUp))}</td>
-              <td className="py-4 px-4">{formatBytes(Number(traffic.last5sDown) + Number(traffic.last5sUp))}</td>
-              <td className="py-4 px-4">{formatBytes(Number(traffic.last1mDown) + Number(traffic.last1mUp))}</td>
-              <td className="py-4 px-4">{formatBytes(Number(traffic.last1hDown) + Number(traffic.last1hUp))}</td>
-              <td className="py-4 px-4">{formatBytes(Number(traffic.last1moDown) + Number(traffic.last1moUp))}</td>
-              <td className="py-4 px-4">{formatBytes(Number(traffic.totalDown) + Number(traffic.totalUp))}</td>
+              <td className="py-3 px-4 text-right">{formatSpeed(Number(traffic.speedDown) + Number(traffic.speedUp))}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(Number(traffic.last5sDown) + Number(traffic.last5sUp))}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(Number(traffic.last1mDown) + Number(traffic.last1mUp))}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(Number(traffic.last1hDown) + Number(traffic.last1hUp))}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(Number(traffic.last1moDown) + Number(traffic.last1moUp))}</td>
+              <td className="py-3 px-4 text-right">{formatBytes(Number(traffic.totalDown) + Number(traffic.totalUp))}</td>
             </tr>
           </tbody>
         </table>

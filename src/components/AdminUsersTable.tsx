@@ -49,19 +49,19 @@ export default function AdminUsersTable({ subscriptions, trafficState: initialTr
 
   return (
     <div className="space-y-4">
-      <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-background text-muted-foreground uppercase text-xs tracking-wider">
               <tr>
-                <th className="px-6 py-4 font-medium border-b border-border">{dict.admin.users.table.user}</th>
-                <th className="px-6 py-4 font-medium border-b border-border">{dict.admin.users.table.token}</th>
-                <th className="px-6 py-4 font-medium border-b border-border text-right text-primary">{dict.admin.users.table.speed || 'Speed'}</th>
-                <th className="px-6 py-4 font-medium border-b border-border text-right text-primary">{dict.admin.users.table.last_1h || '1 Hour Traffic'}</th>
-                <th className="px-6 py-4 font-medium border-b border-border text-right text-foreground">{dict.admin.users.table.all_time || 'All Time Traffic'}</th>
+                <th className="px-4 py-3 font-medium border-b border-border">{dict.admin.users.table.user}</th>
+                <th className="px-4 py-3 font-medium border-b border-border">{dict.admin.users.table.token}</th>
+                <th className="px-4 py-3 font-medium border-b border-border text-right text-primary">{dict.admin.users.table.speed || 'Speed'}</th>
+                <th className="px-4 py-3 font-medium border-b border-border text-right text-primary">{dict.admin.users.table.last_1h || '1 Hour Traffic'}</th>
+                <th className="px-4 py-3 font-medium border-b border-border text-right text-foreground">{dict.admin.users.table.all_time || 'All Time Traffic'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border tabular-nums">
               {subscriptions.map((sub) => {
                 const stat = trafficState[sub.id] || {
                   speedUp: '0', speedDown: '0',
@@ -82,15 +82,15 @@ export default function AdminUsersTable({ subscriptions, trafficState: initialTr
                       onClick={() => router.push(`/admin/users/${sub.id}`)}
                       className="hover:bg-muted transition-colors cursor-pointer"
                     >
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <div className="flex flex-col">
                           <span className="font-medium text-foreground">{sub.user?.email || dict.admin.users.profile.unknown}</span>
-                          <span className="text-xs text-muted-foreground font-mono mt-1">{sub.name || dict.admin.users.profile.sub_default}</span>
+                          <span className="text-xs text-muted-foreground font-mono mt-0.5">{sub.name || dict.admin.users.profile.sub_default}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <code className="text-xs text-muted-foreground bg-background px-2 py-1 rounded border border-border">
+                          <code className="text-xs text-muted-foreground bg-background px-2 py-0.5 rounded border border-border">
                             {sub.token.slice(0, 4)}...{sub.token.slice(-4)}
                           </code>
                           <div onClick={(e) => e.stopPropagation()}>
@@ -98,13 +98,13 @@ export default function AdminUsersTable({ subscriptions, trafficState: initialTr
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right font-mono text-primary/90 font-medium">
+                      <td className="px-4 py-3 text-right font-mono text-primary font-medium">
                         {formatSpeed(speedTotal)}
                       </td>
-                      <td className="px-6 py-4 text-right font-mono text-primary/90 font-medium">
+                      <td className="px-4 py-3 text-right font-mono text-success font-medium">
                         {formatBytes(hourTotal)}
                       </td>
-                      <td className="px-6 py-4 text-right font-mono text-foreground font-medium">
+                      <td className="px-4 py-3 text-right font-mono text-foreground font-medium">
                         {formatBytes(allTimeTotal)}
                       </td>
                     </tr>

@@ -71,22 +71,26 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
       <button
         type="button"
         onClick={() => setMode('sync')}
-        className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
+        className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium transition-colors flex-1 justify-center border ${
           mode === 'sync'
-            ? 'bg-primary text-primary border border-primary shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            ? 'bg-success/12 text-success border-success/30'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted border-transparent'
         }`}
         title="Sync: Instant live SSE updates when master receives data"
       >
         <span className="relative flex h-2 w-2 shrink-0">
           {mode === 'sync' && status === 'connected' && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60"></span>
           )}
-          <span className={`relative inline-flex rounded-full h-2 w-2 ${
-            mode === 'sync' 
-              ? (status === 'connected' ? 'bg-primary' : 'bg-warning')
-              : 'bg-secondary'
-          }`}></span>
+          <span
+            className={`relative inline-flex rounded-full h-2 w-2 ${
+              mode === 'sync'
+                ? status === 'connected'
+                  ? 'bg-success'
+                  : 'bg-warning'
+                : 'bg-muted-foreground/40'
+            }`}
+          ></span>
         </span>
         <span>Sync</span>
       </button>
@@ -94,10 +98,10 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
       <button
         type="button"
         onClick={() => setMode('5sec')}
-        className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
+        className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors flex-1 justify-center border ${
           mode === '5sec'
-            ? 'bg-warning/15 text-warning border border-warning/40 shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            ? 'bg-warning/15 text-warning border-warning/35'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted border-transparent'
         }`}
         title="5sec: Regular polling interval"
       >
@@ -124,10 +128,10 @@ export default function GlobalAutoRefresh({ collapsed = false }: { collapsed?: b
       <button
         type="button"
         onClick={() => setMode('off')}
-        className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all flex-1 justify-center ${
+        className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors flex-1 justify-center border ${
           mode === 'off'
-            ? 'bg-destructive text-destructive border border-destructive shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            ? 'bg-destructive/12 text-destructive border-destructive/30'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted border-transparent'
         }`}
         title="Off: Disable automatic updates"
       >
